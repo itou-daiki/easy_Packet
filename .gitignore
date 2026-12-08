@@ -6,9 +6,12 @@
 *~
 .DS_Store
 
-# Claude Code
+# Claude Code / AI Agents (ローカル作業用・公開リポには含めない)
 .claude/
+.agent/
 CLAUDE.md
+AGENTS.md
+docs/
 
 # Serena (MCP Server)
 .serena/
