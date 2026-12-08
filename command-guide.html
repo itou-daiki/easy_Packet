@@ -5,6 +5,21 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
     <style>
+        :root {
+            --color-primary: #0071BC;
+            --color-primary-hover: #005a94;
+            --color-primary-subtle: #eef6fc;
+            --color-bg: #f4f6f8;
+            --color-surface: #ffffff;
+            --color-text: #1e293b;
+            --color-text-muted: #475569;
+            --color-border: #d5dde5;
+            --console-bg: #161b22;
+            --console-success: #7ee787;
+            --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+            --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace;
+        }
+
         * {
             margin: 0;
             padding: 0;
@@ -12,175 +27,243 @@
         }
 
         body {
-            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-            background: #f0f4f8;
-            color: #333;
-            line-height: 1.6;
+            font-family: var(--font-sans);
+            background: var(--color-bg);
+            color: var(--color-text);
+            line-height: 1.65;
         }
 
         .header {
-            background: #0071BC;
-            color: white;
-            padding: 20px;
+            background: var(--color-primary);
+            color: #ffffff;
+            padding: 18px 20px;
             text-align: center;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            border-bottom: 1px solid var(--color-primary-hover);
         }
 
         .header h1 {
-            font-size: 1.8rem;
-            margin-bottom: 10px;
+            font-size: 1.45rem;
+            font-weight: 700;
+            margin-bottom: 6px;
         }
 
         .header p {
-            opacity: 0.9;
+            font-size: 0.9rem;
+            color: rgba(255, 255, 255, 0.9);
         }
 
         .container {
             max-width: 900px;
-            margin: 30px auto;
+            margin: 24px auto;
             padding: 0 20px;
         }
 
         .back-link {
             display: inline-block;
-            margin-bottom: 20px;
-            padding: 10px 20px;
-            background: #0071BC;
-            color: white;
+            margin-bottom: 18px;
+            padding: 8px 16px;
+            background: var(--color-primary);
+            color: #ffffff;
             text-decoration: none;
-            border-radius: 5px;
-            transition: background 0.3s;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            font-weight: 600;
+            transition: background-color 0.15s ease;
         }
 
         .back-link:hover {
-            background: #005a94;
+            background: var(--color-primary-hover);
+        }
+
+        .guide-nav {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 20px;
+            padding: 12px 14px;
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+        }
+
+        .guide-nav a {
+            padding: 5px 10px;
+            background: var(--color-primary-subtle);
+            color: var(--color-primary-hover);
+            border: 1px solid #b6d8f2;
+            border-radius: 4px;
+            text-decoration: none;
+            font-family: var(--font-mono);
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .guide-nav a:hover {
+            background: var(--color-primary);
+            color: #ffffff;
+            border-color: var(--color-primary);
+        }
+
+        .route-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 10px 0;
+            font-size: 0.88rem;
+        }
+
+        .route-table th,
+        .route-table td {
+            border: 1px solid var(--color-border);
+            padding: 7px 10px;
+            text-align: left;
+        }
+
+        .route-table th {
+            background: #eef2f6;
+            color: var(--color-text);
+            font-weight: 700;
         }
 
         .command-section {
-            background: white;
-            border-radius: 8px;
-            padding: 25px;
-            margin-bottom: 20px;
-            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            background: var(--color-surface);
+            border: 1px solid var(--color-border);
+            border-radius: 6px;
+            padding: 22px 24px;
+            margin-bottom: 18px;
         }
 
         .command-section h2 {
-            color: #0071BC;
-            font-size: 1.5rem;
-            margin-bottom: 15px;
-            padding-bottom: 10px;
-            border-bottom: 2px solid #e0e0e0;
+            color: var(--color-primary);
+            font-size: 1.25rem;
+            margin-bottom: 14px;
+            padding-bottom: 8px;
+            border-bottom: 1px solid var(--color-border);
         }
 
         .command-section h3 {
-            color: #333;
-            font-size: 1.1rem;
-            margin-top: 20px;
-            margin-bottom: 10px;
+            color: var(--color-text);
+            font-size: 1rem;
+            margin-top: 18px;
+            margin-bottom: 8px;
         }
 
         .syntax {
-            background: #2d2d2d;
-            color: #a9dc76;
-            padding: 12px 15px;
-            border-radius: 5px;
-            font-family: 'Courier New', monospace;
-            margin: 10px 0;
-            font-size: 0.95rem;
+            background: var(--console-bg);
+            color: var(--console-success);
+            padding: 10px 14px;
+            border-radius: 4px;
+            font-family: var(--font-mono);
+            margin: 8px 0;
+            font-size: 0.9rem;
         }
 
         .example {
-            background: #f0f8ff;
-            border-left: 4px solid #2196F3;
-            padding: 15px;
-            margin: 15px 0;
+            background: var(--color-primary-subtle);
+            border: 1px solid #b6d8f2;
+            border-left: 3px solid var(--color-primary);
+            padding: 14px;
+            margin: 14px 0;
             border-radius: 4px;
         }
 
         .example h4 {
-            color: #1976D2;
+            color: var(--color-primary-hover);
             margin-bottom: 8px;
         }
 
         .warning {
-            background: #fff7ed;
-            border-left: 4px solid #d97706;
-            padding: 15px;
-            margin: 15px 0;
+            background: #fffbeb;
+            border: 1px solid #fde68a;
+            border-left: 3px solid #d97706;
+            padding: 14px;
+            margin: 14px 0;
             border-radius: 4px;
         }
 
         .warning h4 {
-            color: #d97706;
+            color: #92400e;
             margin-bottom: 8px;
         }
 
         .tip {
             background: #f0fdf4;
-            border-left: 4px solid #10b981;
-            padding: 15px;
-            margin: 15px 0;
+            border: 1px solid #bbf7d0;
+            border-left: 3px solid #15803d;
+            padding: 14px;
+            margin: 14px 0;
             border-radius: 4px;
         }
 
         .tip h4 {
-            color: #059669;
+            color: #166534;
             margin-bottom: 8px;
         }
 
         ul, ol {
-            margin-left: 25px;
-            margin-top: 10px;
+            margin-left: 22px;
+            margin-top: 8px;
         }
 
         li {
-            margin-bottom: 8px;
+            margin-bottom: 6px;
         }
 
         code {
-            background: #f0f0f0;
+            background: #eef2f6;
             padding: 2px 6px;
             border-radius: 3px;
-            font-family: 'Courier New', monospace;
-            color: #e83e8c;
+            font-family: var(--font-mono);
+            color: #be123c;
+            font-size: 0.9em;
         }
 
         .footer {
             text-align: center;
             padding: 20px;
-            color: #666;
-            margin-top: 40px;
+            color: var(--color-text-muted);
+            font-size: 0.85rem;
+            margin-top: 32px;
         }
     </style>
 </head>
 <body>
     <div class="header">
-        <h1>📘 コマンド解説ガイド</h1>
+        <h1>コマンド解説ガイド</h1>
         <p>easyPacketで使用できるネットワークコマンドの詳細な説明</p>
     </div>
 
     <div class="container">
         <a href="index.html" class="back-link">← アプリに戻る</a>
 
+        <nav class="guide-nav" aria-label="コマンド目次">
+            <a href="#nslookup">nslookup</a>
+            <a href="#ping">ping</a>
+            <a href="#traceroute">traceroute</a>
+            <a href="#ipconfig">ipconfig</a>
+            <a href="#route">route</a>
+            <a href="#help">help</a>
+            <a href="#clear">clear</a>
+        </nav>
+
         <!-- nslookup -->
         <div class="command-section" id="nslookup">
-            <h2>🔍 nslookup - ドメイン名からIPアドレスを調べる</h2>
+            <h2>nslookup - ドメイン名からIPアドレスを調べる</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">nslookup ドメイン名</div>
 
-            <h3>📖 説明</h3>
-            <p>nslookup（Name Server Lookup）は、ドメイン名（例: google.com）をIPアドレス（例: 172.217.175.46）に変換するコマンドです。インターネット上のコンピュータは実際にはIPアドレスで通信していますが、人間が覚えやすいようにドメイン名が使われています。このコマンドは、その変換作業（DNS解決）を確認できます。</p>
+            <h3>説明</h3>
+            <p>nslookup（Name Server Lookup）は、ドメイン名（例: google.com）をIPアドレス（例: 142.251.24.139）に変換するコマンドです。インターネット上のコンピュータは実際にはIPアドレスで通信していますが、人間が覚えやすいようにドメイン名が使われています。このコマンドは、その変換作業（DNS解決）を確認できます。</p>
 
             <div class="example">
-                <h4>✅ 正しい例</h4>
+                <h4>正しい例</h4>
                 <div class="syntax">nslookup google.com</div>
                 <div class="syntax">nslookup github.com</div>
                 <div class="syntax">nslookup yahoo.co.jp</div>
             </div>
 
             <div class="warning">
-                <h4>⚠️ よくある間違い</h4>
+                <h4>よくある間違い</h4>
                 <p><strong>❌ 間違い:</strong></p>
                 <div class="syntax">nslookup https://google.com</div>
                 <div class="syntax">nslookup www.google.com/search</div>
@@ -188,7 +271,7 @@
             </div>
 
             <div class="tip">
-                <h4>💡 豆知識</h4>
+                <h4>豆知識</h4>
                 <ul>
                     <li>DNSサーバーは、インターネットの「電話帳」のような役割をしています</li>
                     <li>1つのドメイン名が複数のIPアドレスを持つことがあります（負荷分散のため）</li>
@@ -199,23 +282,23 @@
 
         <!-- ping -->
         <div class="command-section" id="ping">
-            <h2>🏓 ping - サーバーの応答を確認する</h2>
+            <h2>ping - サーバーの応答を確認する</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">ping ドメイン名</div>
 
-            <h3>📖 説明</h3>
+            <h3>説明</h3>
             <p>pingは、指定したサーバーが「生きているか」を確認するコマンドです。小さなデータパケットを送信して、サーバーからの応答があるかどうか、また応答にかかる時間（レイテンシ）を測定します。ネットワークの問題を診断する際に最もよく使われるコマンドの一つです。</p>
 
             <div class="example">
-                <h4>✅ 正しい例</h4>
+                <h4>正しい例</h4>
                 <div class="syntax">ping google.com</div>
                 <div class="syntax">ping github.com</div>
                 <div class="syntax">ping 8.8.8.8</div>
                 <p><small>※ 8.8.8.8 はGoogleの公開DNSサーバーのIPアドレスです</small></p>
             </div>
 
-            <h3>📊 出力の見方</h3>
+            <h3>出力の見方</h3>
             <ul>
                 <li><strong>icmp_seq:</strong> パケットの連番</li>
                 <li><strong>ttl (Time To Live):</strong> パケットが経由できるルーターの最大数</li>
@@ -223,7 +306,7 @@
             </ul>
 
             <div class="tip">
-                <h4>💡 応答時間の目安</h4>
+                <h4>応答時間の目安</h4>
                 <ul>
                     <li><strong>1-20ms:</strong> 非常に良好（近距離のサーバー）</li>
                     <li><strong>20-50ms:</strong> 良好（国内サーバー）</li>
@@ -233,7 +316,7 @@
             </div>
 
             <div class="warning">
-                <h4>⚠️ よくある間違い</h4>
+                <h4>よくある間違い</h4>
                 <p><strong>❌ 間違い:</strong></p>
                 <div class="syntax">ping https://example.com/about</div>
                 <p><strong>理由:</strong> pingはドメイン名またはIPアドレスのみを指定します。URL形式は使えません。</p>
@@ -242,21 +325,21 @@
 
         <!-- traceroute -->
         <div class="command-section" id="traceroute">
-            <h2>🗺️ traceroute - パケットの経路を追跡する</h2>
+            <h2>traceroute - パケットの経路を追跡する</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">traceroute ドメイン名</div>
 
-            <h3>📖 説明</h3>
+            <h3>説明</h3>
             <p>tracerouteは、あなたのPCから目的地のサーバーまで、パケットがどのような経路（ルーター）を通って到達するかを表示するコマンドです。インターネットは複数のルーターを経由して通信しており、その「道のり」を可視化できます。</p>
 
             <div class="example">
-                <h4>✅ 正しい例</h4>
+                <h4>正しい例</h4>
                 <div class="syntax">traceroute google.com</div>
                 <div class="syntax">traceroute github.com</div>
             </div>
 
-            <h3>📊 出力の見方</h3>
+            <h3>出力の見方</h3>
             <ul>
                 <li><strong>1, 2, 3...:</strong> ホップ番号（経由するルーターの順番）</li>
                 <li><strong>ルーター名 (IPアドレス):</strong> 経由したルーターの情報</li>
@@ -264,7 +347,7 @@
             </ul>
 
             <div class="tip">
-                <h4>💡 tracerouteでわかること</h4>
+                <h4>tracerouteでわかること</h4>
                 <ul>
                     <li>あなたのPCからサーバーまでの物理的な経路</li>
                     <li>どのルーターで遅延が発生しているか</li>
@@ -274,7 +357,7 @@
             </div>
 
             <div class="warning">
-                <h4>⚠️ よくある間違い</h4>
+                <h4>よくある間違い</h4>
                 <p><strong>❌ 間違い:</strong></p>
                 <div class="syntax">traceroute https://kou.oita-ed.jp/hita/</div>
                 <p><strong>✅ 正しい:</strong></p>
@@ -283,47 +366,47 @@
             </div>
 
             <div class="warning">
-                <h4>⚠️ 注意事項</h4>
+                <h4>注意事項</h4>
                 <p>tracerouteは実行に時間がかかります（数秒～数十秒）。各ルーターに順番に問い合わせを行うため、ホップ数が多いほど時間がかかります。</p>
             </div>
         </div>
 
         <!-- ipconfig -->
         <div class="command-section" id="ipconfig">
-            <h2>💻 ipconfig - 自分のIPアドレスを確認する</h2>
+            <h2>ipconfig - 自分のIPアドレスを確認する</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">ipconfig</div>
 
-            <h3>📖 説明</h3>
+            <h3>説明</h3>
             <p>ipconfigは、あなたのPCのネットワーク設定情報を表示するコマンドです。自分のIPアドレス、サブネットマスク、デフォルトゲートウェイ（ルーター）の情報などが確認できます。</p>
 
-            <h3>📊 出力の見方</h3>
+            <h3>出力の見方</h3>
             <ul>
                 <li><strong>IPv4 Address:</strong> あなたのPCのローカルIPアドレス（192.168.x.xなど）</li>
                 <li><strong>Subnet Mask:</strong> ネットワークの範囲を示すマスク</li>
                 <li><strong>Default Gateway:</strong> インターネットへの出口となるルーター</li>
-                <li><strong>Global IP Address:</strong> インターネット上でのあなたのIPアドレス（実際のもの）</li>
+                <li><strong>DNS Server:</strong> ドメイン名をIPアドレスに変換するサーバー</li>
             </ul>
 
             <div class="tip">
-                <h4>💡 IPアドレスの種類</h4>
+                <h4>IPアドレスの種類</h4>
                 <ul>
                     <li><strong>ローカルIP:</strong> 家庭内や学校内だけで使われるIPアドレス（192.168.x.x、10.x.x.xなど）</li>
-                    <li><strong>グローバルIP:</strong> インターネット全体で一意のIPアドレス。easyPacketでは実際のものを表示します</li>
+                    <li><strong>グローバルIP:</strong> インターネット全体で一意のIPアドレス。easyPacketのipconfigでは、プライバシー保護とオフライン動作のため学習用の架空構成を表示します</li>
                 </ul>
             </div>
 
             <div class="warning">
-                <h4>⚠️ プライバシーについて</h4>
-                <p>グローバルIPアドレスは、あなたのおおよその位置情報を特定できる情報です。他人に教える際は注意してください。ただし、このアプリで表示される情報は学習目的であり、外部には送信されません。</p>
+                <h4>プライバシーについて</h4>
+                <p>実際のグローバルIPアドレスはおおよその位置情報を特定できる情報です。他人に教える際は注意してください。このアプリで表示される情報は学習用の架空構成であり、外部への通信は一切行いません。</p>
             </div>
 
-            <h3>🖥️ 実際のPCでIPアドレスを調べる方法</h3>
+            <h3>実際のPCでIPアドレスを調べる方法</h3>
             <p>easyPacket以外で、実際のPCのIPアドレスを確認する方法を紹介します。</p>
 
             <div class="example">
-                <h4>🪟 Windows の場合</h4>
+                <h4>Windows の場合</h4>
                 <p><strong>方法1: コマンドプロンプトを使う</strong></p>
                 <ol>
                     <li>「Windowsキー + R」を押す</li>
@@ -343,7 +426,7 @@
             </div>
 
             <div class="example">
-                <h4>🍎 Mac の場合</h4>
+                <h4>Mac の場合</h4>
                 <p><strong>方法1: ターミナルを使う</strong></p>
                 <ol>
                     <li>「command + スペース」でSpotlight検索を開く</li>
@@ -365,35 +448,82 @@
             </div>
 
             <div class="tip">
-                <h4>💡 グローバルIPアドレスを調べる方法</h4>
+                <h4>グローバルIPアドレスを調べる方法</h4>
                 <p>上記の方法で確認できるのはローカルIPアドレスです。グローバルIPアドレスを確認するには：</p>
                 <ul>
                     <li>Webブラウザで「確認くん」などのサイトにアクセス</li>
-                    <li>または、easyPacketの「ipconfig」コマンドで確認</li>
                     <li>コマンドラインから: <code>curl ifconfig.me</code> (WindowsのPowerShellやMacのターミナルで使用可能)</li>
                 </ul>
             </div>
         </div>
 
+        <!-- route -->
+        <div class="command-section" id="route">
+            <h2>route - 経路表（ルーティングテーブル）を確認する</h2>
+
+            <h3>基本構文</h3>
+            <div class="syntax">route</div>
+            <div class="syntax">route ドメイン名</div>
+
+            <h3>説明</h3>
+            <p>routeは、PCや各ルーターがパケットをどの「次ホップ（隣の機器）」へ転送するかを判断するための<strong>経路表（ルーティングテーブル）</strong>を表示するコマンドです。距離ベクトル型の考え方に基づき、「宛先・距離・次ホップ」の3列で確認できます。</p>
+
+            <table class="route-table">
+                <thead>
+                    <tr>
+                        <th>列</th>
+                        <th>意味</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td><strong>宛先</strong></td>
+                        <td>パケットを届けたいネットワークまたはIPアドレス（<code>0.0.0.0/0</code> はデフォルトルート）</td>
+                    </tr>
+                    <tr>
+                        <td><strong>距離</strong></td>
+                        <td>目的地までのホップ数。<code>0</code> は自身、<code>1</code> は直接接続、未学習は <code>まだ不明</code></td>
+                    </tr>
+                    <tr>
+                        <td><strong>次ホップ</strong></td>
+                        <td>次にパケットを渡す相手のIPアドレス（または <code>自身</code>）</td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <div class="example">
+                <h4>正しい例</h4>
+                <div class="syntax">route</div>
+                <p><small>あなたのPCが持つ経路表を表示します。</small></p>
+                <div class="syntax">route google.com</div>
+                <p><small>google.com までの経路上にある各ルーターの経路表と転送判断を順に表示します。</small></p>
+            </div>
+
+            <div class="tip">
+                <h4>traceroute とのつながり</h4>
+                <p><code>traceroute google.com</code> で見えた経由ルーターが、それぞれ「なぜ次のルーターを選んだのか」を <code>route google.com</code> の経路表から確認できます。</p>
+            </div>
+        </div>
+
         <!-- help -->
         <div class="command-section" id="help">
-            <h2>❓ help - コマンド一覧を表示</h2>
+            <h2>help - コマンド一覧を表示</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">help</div>
 
-            <h3>📖 説明</h3>
+            <h3>説明</h3>
             <p>利用可能なコマンドの一覧を表示します。</p>
         </div>
 
         <!-- clear -->
         <div class="command-section" id="clear">
-            <h2>🧹 clear - 画面をクリア</h2>
+            <h2>clear - 画面をクリア</h2>
 
-            <h3>📝 基本構文</h3>
+            <h3>基本構文</h3>
             <div class="syntax">clear</div>
 
-            <h3>📖 説明</h3>
+            <h3>説明</h3>
             <p>コンソール画面の表示内容をすべて消去します。実行履歴は残るので、↑キーで過去のコマンドを呼び出せます。</p>
         </div>
     </div>

@@ -125,11 +125,12 @@ class NetworkVisualizer {
     generateNodes(routeData) {
         const nodes = [];
         const centerY = this.height / 2;
-        const verticalOffset = 70; // 上下の振れ幅
+        // キャンバス高さに応じて上下ラベルがはみ出さない振れ幅を算出
+        const verticalOffset = Math.min(52, Math.max(22, (this.height - 120) / 2));
 
         // 描画範囲を考慮した配置計算
-        const leftMargin = 50;
-        const rightMargin = 50;
+        const leftMargin = Math.min(52, Math.max(36, this.width * 0.08));
+        const rightMargin = leftMargin;
         const totalNodes = routeData.length + 1; // PC + 経由地
 
         // canvas幅内に必ず収まるように間隔を計算
@@ -142,7 +143,7 @@ class NetworkVisualizer {
             y: centerY,
             label: '🖥️ PC',
             fullLabel: 'あなたのPC',
-            color: '#667eea',
+            color: '#0071BC',
             name: 'pc',
             hopNumber: 0
         });
@@ -154,32 +155,32 @@ class NetworkVisualizer {
 
             // ノードタイプを判定してアイコンと色を設定
             let icon = '🔀';
-            let color = '#48bb78';
+            let color = '#0f766e';
             let shortLabel = `#${hopNumber}`;
 
             if (hop.name.includes('home-router') || hop.name.includes('my-router')) {
                 icon = '🏠';
-                color = '#667eea';
+                color = '#0284c7';
                 shortLabel = 'ホーム';
             } else if (hop.name.includes('gateway') || hop.name.includes('isp')) {
                 icon = '🌐';
-                color = '#ed8936';
+                color = '#b45309';
                 shortLabel = 'ISP';
             } else if (hop.name.includes('international') || hop.name.includes('ix')) {
                 icon = '🌍';
-                color = '#f56565';
+                color = '#be123c';
                 shortLabel = 'IX';
             } else if (hop.name.includes('backbone')) {
                 icon = '⚡';
-                color = '#9f7aea';
+                color = '#4338ca';
                 shortLabel = 'BB';
             } else if (hop.name.includes('edge') || hop.name.includes('cdn')) {
                 icon = '☁️';
-                color = '#4299e1';
+                color = '#0369a1';
                 shortLabel = 'CDN';
             } else if (index === routeData.length - 1) {
                 icon = '🎯';
-                color = '#38b2ac';
+                color = '#15803d';
                 shortLabel = '目的地';
             }
 
@@ -217,14 +218,21 @@ class NetworkVisualizer {
             
             this.dynamicNodes = nodes;
         } else {
-            // デフォルトの構成図
+            // デフォルトの構成図（canvas幅・高さに収まるよう相対座標で配置）
+            const isNarrow = this.width < 480;
+            const padX = isNarrow ? 34 : Math.min(55, Math.max(40, this.width * 0.09));
+            const usableW = Math.max(120, this.width - padX * 2);
+            const colX = (index) => padX + (usableW * index) / 4;
+            const centerY = this.height / 2;
+            const branchY = Math.min(55, Math.max(28, (this.height - 96) / 2));
+
             this.nodes = {
-                pc: { x: 50, y: this.height / 2, label: '🖥️ あなたのPC', color: '#667eea' },
-                router1: { x: 200, y: this.height / 2, label: '🔀 ルーター1', color: '#48bb78' },
-                isp: { x: 350, y: this.height / 2, label: '☁️ ISP', color: '#ed8936' },
-                router2: { x: 500, y: this.height / 2 - 60, label: '🔀 ルーター2', color: '#48bb78' },
-                dns: { x: 500, y: this.height / 2 + 60, label: '🌐 DNS', color: '#9f7aea' },
-                server: { x: 650, y: this.height / 2, label: '🖥️ サーバー', color: '#38b2ac' }
+                pc: { x: colX(0), y: centerY, label: isNarrow ? 'PC' : '🖥️ あなたのPC', color: '#0071BC' },
+                router1: { x: colX(1), y: centerY, label: isNarrow ? 'ルータ1' : '🔀 ルーター1', color: '#0f766e' },
+                isp: { x: colX(2), y: centerY, label: isNarrow ? 'ISP' : '☁️ ISP', color: '#b45309' },
+                router2: { x: colX(3), y: centerY - branchY, label: isNarrow ? 'ルータ2' : '🔀 ルーター2', color: '#0f766e' },
+                dns: { x: colX(3), y: centerY + branchY, label: isNarrow ? 'DNS' : '🌐 DNS', color: '#4338ca' },
+                server: { x: colX(4), y: centerY, label: isNarrow ? 'サーバ' : '🖥️ サーバー', color: '#15803d' }
             };
 
             // 接続線を描画
@@ -243,7 +251,7 @@ class NetworkVisualizer {
 
     drawConnection(node1, node2) {
         this.ctx.beginPath();
-        this.ctx.strokeStyle = '#cbd5e0';
+        this.ctx.strokeStyle = '#64748b';
         this.ctx.lineWidth = 2;
         this.ctx.moveTo(node1.x, node1.y);
         this.ctx.lineTo(node2.x, node2.y);
@@ -251,37 +259,43 @@ class NetworkVisualizer {
     }
 
     drawNode(node) {
+        const isNarrow = this.width < 480;
+        const radius = isNarrow ? 15 : 20;
+
         // ノードの円
         this.ctx.beginPath();
-        this.ctx.arc(node.x, node.y, 20, 0, Math.PI * 2);
+        this.ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
         this.ctx.fillStyle = node.color;
         this.ctx.fill();
         this.ctx.strokeStyle = '#fff';
-        this.ctx.lineWidth = 3;
+        this.ctx.lineWidth = isNarrow ? 2 : 3;
         this.ctx.stroke();
 
         // ホップ番号を円の中に表示（PCを除く）
         if (node.hopNumber > 0) {
             this.ctx.fillStyle = '#fff';
-            this.ctx.font = 'bold 11px sans-serif';
+            this.ctx.font = isNarrow ? 'bold 10px sans-serif' : 'bold 11px sans-serif';
             this.ctx.textAlign = 'center';
             this.ctx.textBaseline = 'middle';
             this.ctx.fillText(node.hopNumber, node.x, node.y);
         }
 
-        // ラベル（上下の位置を調整）
-        const labelY = node.y > this.height / 2 ? node.y + 38 : node.y - 28;
-        this.ctx.fillStyle = '#2d3748';
-        this.ctx.font = 'bold 12px sans-serif';
+        // ラベル（円と重ならずキャンバス内に収まる位置に調整）
+        const isLower = node.y > this.height / 2;
+        const hasDetail = Boolean(node.fullLabel && node.fullLabel !== node.label);
+        const labelOffset = isNarrow ? 24 : 30;
+        const labelY = isLower ? node.y + labelOffset + 2 : (hasDetail ? node.y - (labelOffset + 12) : node.y - labelOffset);
+        this.ctx.fillStyle = '#1e293b';
+        this.ctx.font = isNarrow ? 'bold 10px sans-serif' : 'bold 12px sans-serif';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
         this.ctx.fillText(node.label, node.x, labelY);
 
         // 詳細情報（ホスト名）を小さく表示
-        if (node.fullLabel && node.fullLabel !== node.label) {
-            const detailY = labelY + 13;
+        if (hasDetail) {
+            const detailY = isLower ? labelY + 12 : node.y - (labelOffset - 1);
             this.ctx.font = '9px sans-serif';
-            this.ctx.fillStyle = '#718096';
+            this.ctx.fillStyle = '#334155';
 
             // 長すぎる場合は省略
             let displayName = node.fullLabel;

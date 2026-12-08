@@ -4,24 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習Webアプリ</title>
-    <link rel="stylesheet" href="style.css?v=20260919-0621">
+    <link rel="stylesheet" href="style.css?v=20261208-design2">
 </head>
 <body>
     <header class="header">
-        <h1>🌐 easyPacket - ネットワーク学習Webアプリ</h1>
+        <h1>easyPacket - ネットワーク学習Webアプリ</h1>
         <p class="subtitle">Created by Dit-Lab. (Daiki ITO)</p>
     </header>
 
     <div class="container">
         <!-- 左エリア: 学習・課題 -->
         <aside class="tutorial-area">
-            <h2>📚 チュートリアル</h2>
+            <h2>チュートリアル</h2>
             <div id="tutorial-content">
-                <h3>🎓 ようこそ easyPacket へ！</h3>
-                <p>ネットワークの基礎を、実際にコマンドを試しながら楽しく学びましょう。</p>
+                <h3>ようこそ easyPacket へ</h3>
+                <p>ネットワークの基礎を、実際にコマンドを試しながら学びましょう。</p>
 
                 <div class="getting-started">
-                    <h4>📝 使い方</h4>
+                    <h4>使い方</h4>
                     <ol>
                         <li><strong>右側のボタン</strong>をクリックすると、コマンドが自動入力されます</li>
                         <li><strong>中央のコンソール</strong>にコマンドを直接入力してもOK</li>
@@ -30,43 +30,53 @@
                 </div>
 
                 <div class="lesson">
-                    <h4>🔰 レッスン1: nslookup を試そう</h4>
+                    <h4>レッスン1: nslookup を試そう</h4>
                     <p><strong>何をするコマンド？</strong><br>
                     ウェブサイトの名前（ドメイン名）から、実際の住所（IPアドレス）を調べます。</p>
                     <p><strong>試してみよう：</strong></p>
                     <code>nslookup google.com</code>
-                    <p class="hint">💡 右側の「nslookup google.com」ボタンを押してみましょう！</p>
+                    <p class="hint">ヒント: 右側の「nslookup google.com」ボタンを押してみましょう。</p>
                 </div>
 
                 <div class="lesson">
-                    <h4>🔰 レッスン2: ping でサーバーに接続</h4>
+                    <h4>レッスン2: ping でサーバーに接続</h4>
                     <p><strong>何をするコマンド？</strong><br>
                     サーバーが元気に動いているか、応答時間はどのくらいかを確認します。</p>
                     <p><strong>試してみよう：</strong></p>
                     <code>ping google.com</code>
-                    <p class="hint">💡 パケットが飛んでいくアニメーションも見られます！</p>
+                    <p class="hint">ヒント: パケットが飛んでいくアニメーションも見られます。</p>
                 </div>
 
                 <div class="lesson">
-                    <h4>🔰 レッスン3: traceroute で経路を調査</h4>
+                    <h4>レッスン3: traceroute で経路を調査</h4>
                     <p><strong>何をするコマンド？</strong><br>
                     あなたのPCからサーバーまで、パケットがどんな道を通るか追跡します。</p>
                     <p><strong>試してみよう：</strong></p>
                     <code>traceroute google.com</code>
-                    <p class="hint">💡 少し時間がかかります。ルーターを1つずつ通過する様子を見てみましょう！</p>
+                    <p class="hint">ヒント: 少し時間がかかります。ルーターを1つずつ通過する様子を見てみましょう。</p>
                 </div>
 
                 <div class="lesson">
-                    <h4>🔰 レッスン4: ipconfig で自分の情報を確認</h4>
+                    <h4>レッスン4: ipconfig で自分の情報を確認</h4>
                     <p><strong>何をするコマンド？</strong><br>
                     あなたのPCのIPアドレスやネットワーク設定を表示します。</p>
                     <p><strong>試してみよう：</strong></p>
                     <code>ipconfig</code>
-                    <p class="hint">💡 PCのIPアドレスやデフォルトゲートウェイが表示されます！</p>
+                    <p class="hint">ヒント: PCのIPアドレスやデフォルトゲートウェイが表示されます。</p>
+                </div>
+
+                <div class="lesson">
+                    <h4>レッスン5: route で経路表を確認</h4>
+                    <p><strong>何をするコマンド？</strong><br>
+                    PCや各ルーターが持つ経路表（宛先・距離・次ホップ）と転送判断を確認します。</p>
+                    <p><strong>試してみよう：</strong></p>
+                    <code>route</code>
+                    <code>route google.com</code>
+                    <p class="hint">ヒント: 距離0は自身、距離1は直接接続、未知は「まだ不明」と表示されます。</p>
                 </div>
 
                 <div class="challenge">
-                    <h4>🎯 チャレンジ問題</h4>
+                    <h4>チャレンジ問題</h4>
                     <p>すべてのレッスンが終わったら、試してみましょう：</p>
                     <ul>
                         <li>yahoo.co.jp のIPアドレスは？</li>
@@ -80,7 +90,15 @@
         <!-- 中央エリア: 実行・可視化 -->
         <main class="visualization-area">
             <div class="network-diagram">
-                <h2>🌐 ネットワーク模式図</h2>
+                <div class="diagram-header">
+                    <h2>ネットワーク模式図</h2>
+                    <div class="diagram-legend" aria-label="ノードの凡例">
+                        <span class="legend-item"><span class="legend-dot pc"></span>PC</span>
+                        <span class="legend-item"><span class="legend-dot router"></span>ルーター</span>
+                        <span class="legend-item"><span class="legend-dot isp"></span>ISP</span>
+                        <span class="legend-item"><span class="legend-dot dest"></span>目的地</span>
+                    </div>
+                </div>
                 <div class="canvas-wrapper">
                     <canvas id="network-canvas" width="800" height="400"></canvas>
                 </div>
@@ -88,8 +106,8 @@
 
             <div class="console-wrapper">
                 <div class="console-header">
-                    <h2>💻 コンソール</h2>
-                    <button id="abort-btn" class="abort-btn" style="display: none;" title="実行中のコマンドを中断 (Esc)">🛑 中止 (Esc)</button>
+                    <h2>コンソール</h2>
+                    <button id="abort-btn" class="abort-btn" style="display: none;" title="実行中のコマンドを中断 (Esc)">中止 (Esc)</button>
                 </div>
                 <div id="console-output"></div>
                 <div class="console-input-wrapper">
@@ -102,33 +120,33 @@
         <!-- 右エリア: コマンド・用語 -->
         <aside class="commands-area">
             <div class="command-buttons">
-                <h2>⚡ クイックコマンド</h2>
+                <h2>クイックコマンド</h2>
                 <p class="command-help">クリックするとコマンドが実行されます</p>
 
                 <div class="cmd-group">
                     <h3>基本コマンド</h3>
                     <button class="cmd-btn" data-cmd="nslookup google.com" title="ドメイン名からIPアドレスを調べる">
-                        📍 nslookup google.com
+                        nslookup google.com
                         <small>IPアドレスを調べる</small>
                     </button>
                     <button class="cmd-btn" data-cmd="ping google.com" title="サーバーの応答を確認">
-                        🏓 ping google.com
+                        ping google.com
                         <small>応答を確認</small>
                     </button>
                     <button class="cmd-btn" data-cmd="traceroute google.com" title="パケットの経路を追跡">
-                        🗺️ traceroute google.com
+                        traceroute google.com
                         <small>経路を追跡</small>
                     </button>
                     <button class="cmd-btn" data-cmd="ipconfig" title="自分のIPアドレスを表示">
-                        💻 ipconfig
+                        ipconfig
                         <small>自分の情報を表示</small>
                     </button>
                     <button class="cmd-btn" data-cmd="route" title="自分の経路表を表示">
-                        🧭 route
+                        route
                         <small>経路表を表示</small>
                     </button>
                     <button class="cmd-btn" data-cmd="route google.com" title="各ルータの経路表と転送判断を表示">
-                        🧭 route google.com
+                        route google.com
                         <small>中継ルータの経路表</small>
                     </button>
                 </div>
@@ -136,26 +154,26 @@
                 <div class="cmd-group">
                     <h3>その他</h3>
                     <button class="cmd-btn" data-cmd="ping github.com" title="GitHubサーバーに接続">
-                        🐙 ping github.com
+                        ping github.com
                     </button>
                     <button class="cmd-btn clear" data-cmd="clear" title="画面をクリア">
-                        🧹 clear
+                        clear
                         <small>画面をクリア</small>
                     </button>
                 </div>
             </div>
 
             <div class="help-section">
-                <h2>📚 ヘルプ</h2>
+                <h2>ヘルプ</h2>
                 <a href="command-guide.html" target="_blank" class="help-link">
-                    📘 コマンド解説ガイド
+                    コマンド解説ガイド
                     <small>詳しい使い方を見る</small>
                 </a>
                 <p class="help-note">※ 新しいタブで開きます</p>
             </div>
 
             <div class="glossary">
-                <h2>📖 用語集</h2>
+                <h2>用語集</h2>
                 <div class="term">
                     <h4>IPアドレス</h4>
                     <p>ネットワーク上のコンピュータを識別する番号。住所のようなもの。</p>
@@ -188,9 +206,9 @@
         </aside>
     </div>
 
-    <script src="data.js?v=20260919-0621"></script>
-    <script src="simulator.js?v=20260919-0621"></script>
-    <script src="visualizer.js?v=20260919-0621"></script>
-    <script src="app.js?v=20260919-0621"></script>
+    <script src="data.js?v=20261208-design2"></script>
+    <script src="simulator.js?v=20261208-design2"></script>
+    <script src="visualizer.js?v=20261208-design2"></script>
+    <script src="app.js?v=20261208-design2"></script>
 </body>
 </html>

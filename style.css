@@ -1,3 +1,54 @@
+:root {
+    /* カラーパレット（基幹色 #0071BC を起点とした実用トークン） */
+    --color-primary: #0071BC;
+    --color-primary-hover: #005a94;
+    --color-primary-active: #004570;
+    --color-primary-subtle: #eef6fc;
+    --color-primary-border: #b6d8f2;
+
+    --color-bg: #f4f6f8;
+    --color-surface: #ffffff;
+    --color-surface-muted: #f8fafc;
+    --color-canvas-bg: #f8fafc;
+
+    --color-text: #1e293b;
+    --color-text-muted: #475569;
+    --color-text-inverse: #ffffff;
+
+    --color-border: #d5dde5;
+    --color-border-strong: #b8c4d0;
+
+    --color-danger: #c53030;
+    --color-danger-hover: #9b2c2c;
+    --color-danger-subtle: #fef2f2;
+    --color-danger-border: #fecaca;
+
+    --color-warning-bg: #fffbeb;
+    --color-warning-border: #d97706;
+    --color-warning-text: #78350f;
+
+    /* コンソール配色（高コントラスト） */
+    --console-bg: #161b22;
+    --console-surface: #1f2630;
+    --console-border: #303946;
+    --console-text: #e6edf3;
+    --console-placeholder: #9ca3af;
+    --console-prompt: #58c4dc;
+    --console-command: #79c0ff;
+    --console-success: #7ee787;
+    --console-error: #ff7b72;
+    --console-info: #f2cc60;
+    --console-warning: #ffa657;
+
+    /* タイポグラフィ */
+    --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace;
+
+    /* 形状・余白 */
+    --radius-sm: 4px;
+    --radius-md: 6px;
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -5,43 +56,48 @@
 }
 
 body {
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    background: #f0f4f8;
-    color: #333;
+    font-family: var(--font-sans);
+    background: var(--color-bg);
+    color: var(--color-text);
     height: 100vh;
     overflow: hidden;
     display: flex;
     flex-direction: column;
+    -webkit-font-smoothing: antialiased;
 }
 
 /* ヘッダー */
 .header {
-    background: #0071BC;
-    color: white;
-    padding: 15px 20px;
-    text-align: center;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    padding: 10px 20px;
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--color-primary-active);
     flex-shrink: 0;
 }
 
 .header h1 {
     margin: 0;
-    font-size: 1.5rem;
+    font-size: 1.15rem;
     font-weight: 600;
+    letter-spacing: 0.01em;
 }
 
 .header .subtitle {
-    margin: 5px 0 0 0;
-    font-size: 0.85rem;
-    opacity: 0.9;
+    margin: 0;
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.9);
 }
 
 .container {
     display: grid;
-    grid-template-columns: minmax(240px, 20%) minmax(400px, 1fr) minmax(220px, 18%);
-    gap: 12px;
+    grid-template-columns: minmax(240px, 21%) minmax(400px, 1fr) minmax(220px, 19%);
+    gap: 10px;
     flex: 1;
-    padding: 12px;
+    padding: 10px;
     overflow: hidden;
     min-height: 0;
 }
@@ -49,7 +105,7 @@ body {
 /* レスポンシブデザイン: タブレット */
 @media (max-width: 1200px) {
     .container {
-        grid-template-columns: minmax(200px, 22%) 1fr minmax(200px, 20%);
+        grid-template-columns: minmax(200px, 22%) 1fr minmax(200px, 21%);
     }
 }
 
@@ -62,15 +118,22 @@ body {
         overflow-y: auto;
     }
 
+    .header {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 2px;
+        padding: 10px 14px;
+    }
+
     .container {
-        grid-template-columns: 1fr;
+        grid-template-columns: minmax(0, 1fr);
         grid-template-rows: auto;
-        gap: 12px;
+        gap: 10px;
         overflow: visible;
     }
 
     .tutorial-area {
-        max-height: 250px;
+        max-height: 260px;
         order: 1;
     }
 
@@ -79,137 +142,202 @@ body {
     }
 
     .commands-area {
-        max-height: 250px;
+        max-height: none;
         order: 3;
     }
 }
 
-/* 左エリア: 学習・課題 */
-.tutorial-area {
-    background: white;
-    border-radius: 8px;
-    padding: 15px;
-    overflow-y: auto;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    min-height: 0;
+/* 共通パネル見出し */
+.tutorial-area h2,
+.network-diagram h2,
+.command-buttons h2,
+.help-section h2,
+.glossary h2 {
+    color: var(--color-primary);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-border);
+    font-size: 0.95rem;
+    font-weight: 700;
+    letter-spacing: 0.02em;
 }
 
-.tutorial-area h2 {
-    color: #0071BC;
-    margin-bottom: 12px;
-    font-size: 1.1rem;
+/* 左エリア: 学習・課題 */
+.tutorial-area {
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
+    overflow-y: auto;
+    min-height: 0;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .tutorial-area h3 {
-    color: #333;
-    margin-bottom: 8px;
-    font-size: 1rem;
+    color: var(--color-text);
+    margin-bottom: 6px;
+    font-size: 0.92rem;
+    font-weight: 700;
 }
 
 .tutorial-area h4 {
-    color: #555;
-    margin-top: 12px;
+    color: var(--color-text);
+    margin-top: 0;
     margin-bottom: 6px;
-    font-size: 0.9rem;
+    font-size: 0.85rem;
+    font-weight: 700;
+}
+
+.tutorial-area > #tutorial-content > p {
+    font-size: 0.82rem;
+    color: var(--color-text-muted);
+    line-height: 1.55;
+    margin-bottom: 12px;
 }
 
 .getting-started {
-    background: #e3f2fd;
-    padding: 12px;
-    border-radius: 6px;
-    margin-bottom: 15px;
-    border-left: 4px solid #2196F3;
+    background: var(--color-primary-subtle);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 12px;
+    border: 1px solid var(--color-primary-border);
+    border-left: 3px solid var(--color-primary);
 }
 
 .getting-started h4 {
-    color: #1976D2;
-    margin-top: 0;
+    color: var(--color-primary-hover);
 }
 
 .getting-started ol {
-    margin-left: 20px;
-    font-size: 0.85rem;
-    line-height: 1.6;
+    margin-left: 18px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--color-text);
 }
 
-.lesson, .challenge {
-    background: #f8f9fa;
-    padding: 12px;
-    border-radius: 6px;
-    margin-bottom: 12px;
-    border-left: 3px solid #0071BC;
+.lesson,
+.challenge {
+    background: var(--color-surface-muted);
+    padding: 10px 12px;
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-primary);
 }
 
-.lesson p, .challenge p {
-    font-size: 0.85rem;
-    line-height: 1.5;
-    margin: 6px 0;
+.lesson p,
+.challenge p {
+    font-size: 0.82rem;
+    line-height: 1.55;
+    margin: 5px 0;
+    color: var(--color-text);
 }
 
 .lesson .hint {
-    background: #fffbea;
-    border-left: 3px solid #ffd866;
-    padding: 8px;
+    background: var(--color-warning-bg);
+    border-left: 3px solid var(--color-warning-border);
+    padding: 6px 8px;
     margin-top: 8px;
-    border-radius: 4px;
-    font-size: 0.8rem;
-    color: #856404;
+    border-radius: var(--radius-sm);
+    font-size: 0.78rem;
+    color: var(--color-warning-text);
 }
 
 .challenge {
-    border-left-color: #ff6b6b;
-    background: #fff5f5;
+    border-left-color: var(--color-danger);
+    background: var(--color-danger-subtle);
+    border-color: var(--color-danger-border);
 }
 
-.challenge ul {
-    margin-left: 20px;
-    font-size: 0.85rem;
-    line-height: 1.6;
-}
-
-.lesson code, .challenge code {
-    display: block;
-    background: #2d2d2d;
-    color: #a9dc76;
-    padding: 8px;
-    border-radius: 4px;
-    margin: 8px 0;
-    font-family: 'Courier New', monospace;
-    font-size: 0.8rem;
-}
-
+.challenge ul,
 .challenge ol {
-    margin-left: 20px;
-    font-size: 0.85rem;
+    margin-left: 18px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+}
+
+.lesson code,
+.challenge code {
+    display: block;
+    background: var(--console-bg);
+    color: var(--console-success);
+    padding: 7px 10px;
+    border-radius: var(--radius-sm);
+    margin: 6px 0;
+    font-family: var(--font-mono);
+    font-size: 0.8rem;
 }
 
 /* 中央エリア: 実行・可視化 */
 .visualization-area {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .network-diagram {
-    background: white;
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    flex: 1;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    flex: 0.9;
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
     display: flex;
     flex-direction: column;
     overflow: hidden;
     position: relative;
 }
 
-.network-diagram h2 {
-    color: #0071BC;
-    margin-bottom: 10px;
-    font-size: 1.1rem;
+.diagram-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--color-border);
     flex-shrink: 0;
 }
+
+.diagram-header h2 {
+    margin-bottom: 0;
+    padding-bottom: 0;
+    border-bottom: none;
+}
+
+.diagram-legend {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 10px;
+    font-size: 0.74rem;
+    color: var(--color-text-muted);
+}
+
+.legend-item {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.legend-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    display: inline-block;
+}
+
+.legend-dot.pc { background: #0071BC; }
+.legend-dot.router { background: #0f766e; }
+.legend-dot.isp { background: #b45309; }
+.legend-dot.dest { background: #15803d; }
 
 .canvas-wrapper {
     flex: 1;
@@ -221,133 +349,150 @@ body {
 
 .replay-btn {
     position: absolute;
-    top: 10px;
-    right: 10px;
-    padding: 8px 16px;
-    background: linear-gradient(135deg, #667eea 0%, #5568d3 100%);
-    color: white;
-    border: none;
-    border-radius: 6px;
+    top: 8px;
+    right: 8px;
+    padding: 6px 12px;
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
+    border: 1px solid var(--color-primary-hover);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    font-size: 13px;
+    font-family: var(--font-sans);
+    font-size: 12px;
     font-weight: 600;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    transition: all 0.3s ease;
+    transition: background-color 0.15s ease;
     z-index: 10;
 }
 
 .replay-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
-    background: linear-gradient(135deg, #5568d3 0%, #4451b8 100%);
+    background: var(--color-primary-hover);
 }
 
 .replay-btn:active {
-    transform: translateY(0);
+    background: var(--color-primary-active);
 }
 
 #network-canvas {
     display: block;
     width: 100%;
     height: 100%;
-    background: #f0f4f8;
-    border-radius: 6px;
+    background: var(--color-canvas-bg);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
 }
 
+/* コンソール（主役エリア） */
 .console-wrapper {
-    background: #1e1e1e;
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    flex: 1;
+    background: var(--console-bg);
+    border: 1px solid var(--console-border);
+    border-radius: var(--radius-md);
+    padding: 12px 14px;
+    flex: 1.25;
     display: flex;
     flex-direction: column;
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .console-header {
     display: flex;
     justify-content: space-between;
     align-items: center;
-    margin-bottom: 10px;
+    margin-bottom: 8px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--console-border);
     flex-shrink: 0;
 }
 
 .console-header h2 {
-    color: #a9dc76;
+    color: var(--console-text);
     margin-bottom: 0;
-    font-size: 1.1rem;
+    font-size: 0.92rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
 }
 
 .abort-btn {
-    background: #e53e3e;
-    color: white;
-    border: none;
-    border-radius: 6px;
+    background: var(--color-danger);
+    color: var(--color-text-inverse);
+    border: 1px solid var(--color-danger-hover);
+    border-radius: var(--radius-sm);
     padding: 4px 10px;
+    font-family: var(--font-sans);
     font-size: 12px;
     font-weight: 600;
     cursor: pointer;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.2);
-    transition: all 0.2s ease;
+    transition: background-color 0.15s ease;
 }
 
 .abort-btn:hover {
-    background: #c53030;
-    transform: translateY(-1px);
-}
-
-.abort-btn:active {
-    transform: translateY(0);
+    background: var(--color-danger-hover);
 }
 
 #console-output {
     flex: 1;
     overflow-y: auto;
-    font-family: 'Courier New', monospace;
+    overflow-x: auto;
+    font-family: var(--font-mono);
     font-size: 13px;
-    color: #d4d4d4;
-    margin-bottom: 10px;
+    color: var(--console-text);
+    margin-bottom: 8px;
     padding: 10px;
-    background: #252525;
-    border-radius: 5px;
+    background: var(--console-surface);
+    border: 1px solid var(--console-border);
+    border-radius: var(--radius-sm);
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .console-line {
-    margin: 5px 0;
+    margin: 3px 0;
     line-height: 1.5;
+    white-space: pre-wrap;
+    word-break: break-word;
 }
 
 .console-line.command {
-    color: #78dce8;
+    color: var(--console-command);
+    font-weight: 600;
 }
 
 .console-line.success {
-    color: #a9dc76;
+    color: var(--console-success);
 }
 
 .console-line.error {
-    color: #ff6188;
+    color: var(--console-error);
 }
 
 .console-line.info {
-    color: #ffd866;
+    color: var(--console-info);
+}
+
+.console-line.warning {
+    color: var(--console-warning);
 }
 
 .console-input-wrapper {
     display: flex;
     align-items: flex-start;
-    background: #252525;
-    border-radius: 5px;
-    padding: 8px;
+    background: var(--console-surface);
+    border: 1px solid var(--console-border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
     flex-shrink: 0;
 }
 
+.console-input-wrapper:focus-within {
+    border-color: var(--color-primary);
+}
+
 .prompt {
-    color: #78dce8;
-    font-family: 'Courier New', monospace;
-    font-weight: bold;
+    color: var(--console-prompt);
+    font-family: var(--font-mono);
+    font-weight: 700;
     margin-right: 8px;
     font-size: 13px;
     line-height: 20px;
@@ -358,8 +503,8 @@ body {
     flex: 1;
     background: transparent;
     border: none;
-    color: #d4d4d4;
-    font-family: 'Courier New', monospace;
+    color: var(--console-text);
+    font-family: var(--font-mono);
     font-size: 13px;
     outline: none;
     resize: none;
@@ -370,52 +515,60 @@ body {
 }
 
 #console-input::placeholder {
-    color: #777;
+    color: var(--console-placeholder);
     opacity: 1;
+}
+
+#console-input[readonly] {
+    cursor: not-allowed;
+    opacity: 0.75;
 }
 
 /* 右エリア: コマンド・用語 */
 .commands-area {
     display: flex;
     flex-direction: column;
-    gap: 12px;
+    gap: 10px;
     overflow-y: auto;
     min-height: 0;
+    min-width: 0;
+    max-width: 100%;
 }
 
 .command-buttons {
-    background: white;
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.command-buttons h2 {
-    color: #0071BC;
-    margin-bottom: 8px;
-    font-size: 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
 }
 
 .command-help {
-    font-size: 0.8rem;
-    color: #666;
-    margin-bottom: 15px;
-    padding: 8px;
-    background: #f0f4f8;
-    border-radius: 4px;
+    font-size: 0.78rem;
+    color: var(--color-text-muted);
+    margin-bottom: 12px;
+    padding: 6px 8px;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-sm);
     text-align: center;
 }
 
 .cmd-group {
-    margin-bottom: 15px;
+    margin-bottom: 12px;
+}
+
+.cmd-group:last-child {
+    margin-bottom: 0;
 }
 
 .cmd-group h3 {
-    font-size: 0.85rem;
-    color: #555;
-    margin-bottom: 8px;
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: var(--color-text-muted);
+    margin-bottom: 6px;
     padding-bottom: 4px;
-    border-bottom: 2px solid #e0e0e0;
+    border-bottom: 1px solid var(--color-border);
+    letter-spacing: 0.03em;
 }
 
 .cmd-btn {
@@ -423,187 +576,174 @@ body {
     flex-direction: column;
     align-items: flex-start;
     width: 100%;
-    padding: 12px;
-    margin-bottom: 8px;
-    background: linear-gradient(135deg, #0071BC 0%, #005a94 100%);
-    color: white;
-    border: none;
-    border-radius: 8px;
+    padding: 8px 10px;
+    margin-bottom: 6px;
+    background: var(--color-surface);
+    color: var(--color-text);
+    border: 1px solid var(--color-border-strong);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm);
     cursor: pointer;
-    font-size: 13px;
-    font-family: 'Courier New', monospace;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    font-size: 12.5px;
+    font-weight: 600;
+    font-family: var(--font-mono);
+    transition: background-color 0.15s ease, border-color 0.15s ease;
     text-align: left;
 }
 
 .cmd-btn small {
-    font-size: 10px;
-    opacity: 0.9;
-    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-    margin-top: 4px;
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--color-text-muted);
+    font-family: var(--font-sans);
+    margin-top: 2px;
 }
 
 .cmd-btn:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 6px 12px rgba(0, 113, 188, 0.3);
-    background: linear-gradient(135deg, #005a94 0%, #004570 100%);
+    background: var(--color-primary-subtle);
+    border-color: var(--color-primary);
 }
 
 .cmd-btn:active {
-    transform: translateY(0);
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+    background: var(--color-primary-border);
 }
 
 .cmd-btn.clear {
-    background: linear-gradient(135deg, #ff6b6b 0%, #ee5a6f 100%);
+    border-left-color: var(--color-danger);
+    color: var(--color-danger);
+}
+
+.cmd-btn.clear:hover {
+    background: var(--color-danger-subtle);
+    border-color: var(--color-danger);
 }
 
 .cmd-btn:disabled {
     opacity: 0.5;
     cursor: not-allowed;
     pointer-events: none;
-    transform: none !important;
-    box-shadow: none !important;
-}
-
-#console-input[readonly] {
-    cursor: not-allowed;
-    opacity: 0.8;
-}
-
-.cmd-btn.clear:hover {
-    background: linear-gradient(135deg, #ee5a6f 0%, #dc4d5c 100%);
 }
 
 .help-section {
-    background: white;
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    margin-bottom: 12px;
-}
-
-.help-section h2 {
-    color: #0071BC;
-    margin-bottom: 12px;
-    font-size: 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
 }
 
 .help-link {
     display: flex;
     flex-direction: column;
-    padding: 15px;
-    background: linear-gradient(135deg, #667eea 0%, #5568d3 100%);
-    color: white;
+    padding: 10px 12px;
+    background: var(--color-primary);
+    color: var(--color-text-inverse);
     text-decoration: none;
-    border-radius: 6px;
-    transition: all 0.3s ease;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-    margin-bottom: 10px;
+    border-radius: var(--radius-sm);
+    font-size: 0.85rem;
+    font-weight: 600;
+    transition: background-color 0.15s ease;
+    margin-bottom: 6px;
 }
 
 .help-link:hover {
-    transform: translateY(-2px);
-    box-shadow: 0 4px 8px rgba(102, 126, 234, 0.3);
+    background: var(--color-primary-hover);
 }
 
 .help-link small {
-    font-size: 0.8rem;
-    opacity: 0.9;
-    margin-top: 5px;
+    font-size: 0.76rem;
+    font-weight: 400;
+    color: rgba(255, 255, 255, 0.9);
+    margin-top: 2px;
 }
 
 .help-note {
     font-size: 0.75rem;
-    color: #666;
+    color: var(--color-text-muted);
     text-align: center;
-    margin-top: 5px;
 }
 
 .glossary {
-    background: white;
-    border-radius: 8px;
-    padding: 15px;
-    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
-}
-
-.glossary h2 {
-    color: #0071BC;
-    margin-bottom: 12px;
-    font-size: 1.1rem;
+    background: var(--color-surface);
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    padding: 14px;
 }
 
 .term {
-    padding: 10px;
+    padding: 8px 10px;
     margin-bottom: 8px;
-    background: #f8f9fa;
-    border-radius: 5px;
-    border-left: 3px solid #0071BC;
+    background: var(--color-surface-muted);
+    border: 1px solid var(--color-border);
+    border-left: 3px solid var(--color-primary);
+    border-radius: var(--radius-sm);
+}
+
+.term:last-child {
+    margin-bottom: 0;
 }
 
 .term h4 {
-    color: #333;
-    margin-bottom: 4px;
-    font-size: 0.85rem;
+    color: var(--color-text);
+    margin-bottom: 3px;
+    font-size: 0.82rem;
+    font-weight: 700;
 }
 
 .term p {
-    color: #666;
-    font-size: 0.75rem;
-    line-height: 1.4;
+    color: var(--color-text-muted);
+    font-size: 0.76rem;
+    line-height: 1.45;
 }
 
 /* スクロールバーのスタイリング */
 ::-webkit-scrollbar {
-    width: 8px;
+    width: 7px;
+    height: 7px;
 }
 
 ::-webkit-scrollbar-track {
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
+    background: transparent;
 }
 
 ::-webkit-scrollbar-thumb {
-    background: rgba(0, 113, 188, 0.5);
-    border-radius: 10px;
+    background: rgba(71, 85, 105, 0.35);
+    border-radius: 4px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-    background: rgba(0, 113, 188, 0.8);
+    background: rgba(71, 85, 105, 0.55);
 }
 
 /* レスポンシブデザイン: 追加の調整 */
 @media (max-width: 1400px) {
     .container {
-        gap: 10px;
-        padding: 10px;
+        gap: 8px;
+        padding: 8px;
     }
 }
 
 @media (max-width: 900px) {
-    .tutorial-area,
-    .commands-area {
-        max-height: 300px;
+    .tutorial-area {
+        max-height: 280px;
     }
 
     .header h1 {
-        font-size: 1.2rem;
+        font-size: 1.05rem;
     }
 
     .network-diagram {
-        min-height: 300px;
+        min-height: 280px;
     }
 
     .console-wrapper {
-        min-height: 250px;
+        min-height: 280px;
     }
 }
 
 /* レスポンシブデザイン: モバイル */
 @media (max-width: 600px) {
     .header h1 {
-        font-size: 1rem;
+        font-size: 0.98rem;
     }
 
     .header .subtitle {
@@ -616,13 +756,14 @@ body {
     }
 
     .tutorial-area,
-    .commands-area {
-        max-height: 250px;
+    .command-buttons,
+    .help-section,
+    .glossary {
         padding: 10px;
     }
 
     .cmd-btn {
-        padding: 10px;
+        padding: 8px 10px;
         font-size: 12px;
     }
 
@@ -632,9 +773,9 @@ body {
     }
 
     .replay-btn {
-        padding: 6px 12px;
+        padding: 5px 10px;
         font-size: 11px;
-        top: 10px;
-        right: 10px;
+        top: 6px;
+        right: 6px;
     }
 }
