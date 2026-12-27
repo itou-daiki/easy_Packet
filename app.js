@@ -22,6 +22,18 @@ class EasyPacketApp {
     }
 
     setupEventListeners() {
+        this.saveLog = document.getElementById('save-log');
+        this.saveLog?.addEventListener('click', () => {
+            const body = Array.from(this.consoleOutput.children, line => line.textContent).join('\n');
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(new Blob([
+                'easyPacket　教材内で再現した通信（画面に残っている直近500行まで）\n\n',
+                body, '\n\n応答がなかったとき、名前の解決と宛先への通信のどこまで確かめられましたか？'
+            ], {type: 'text/plain;charset=utf-8'}));
+            link.download = '通信実習.txt';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(link.href), 3000);
+        });
         this.runBtn?.addEventListener('click', () => this.executeCommand());
         // コマンド入力
         this.consoleInput.addEventListener('keydown', (e) => {
@@ -153,6 +165,7 @@ class EasyPacketApp {
 
         this.visualizer.resetDisplay();
 
+        if (this.saveLog) this.saveLog.disabled = true;
         this.isExecuting = true;
         this.isAborted = false;
         if (this.simulator && typeof this.simulator.resetAbort === 'function') {
@@ -256,6 +269,7 @@ class EasyPacketApp {
             this.printLine({ type: 'error', text: `予期せぬエラーが発生しました: ${error.message || error}` });
         } finally {
             this.isExecuting = false;
+            if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.setControlsLocked(false);
             this.scrollToBottom();
             if (this.consoleInput) {
