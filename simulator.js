@@ -63,9 +63,9 @@ class CommandSimulator {
     // nslookup コマンド (AsyncGenerator)
     async *nslookup(domain) {
         if (!domain) {
-            yield { type: 'error', text: '❌ ドメイン名が指定されていません', failed: true };
-            yield { type: 'info', text: '💡 使い方: nslookup <ドメイン名>' };
-            yield { type: 'info', text: '例: nslookup google.com' };
+            yield { type: 'error', text: 'ドメイン名が指定されていません', failed: true };
+            yield { type: 'info', text: '使い方: nslookup <ドメイン名>' };
+            yield { type: 'info', text: '例: nslookup school.example' };
             return;
         }
 
@@ -79,15 +79,16 @@ class CommandSimulator {
         }
 
         yield { type: 'command', text: `$ nslookup ${domain}` };
-        yield { type: 'info', text: 'サーバー:  dns.google' };
-        yield { type: 'info', text: 'Address:  8.8.8.8' };
+        const lesson = domain.endsWith('.example');
+        yield { type: 'info', text: lesson ? 'サーバー:  dns.example' : 'サーバー:  dns.google' };
+        yield { type: 'info', text: lesson ? 'Address:  192.0.2.53' : 'Address:  8.8.8.8' };
         yield { type: 'success', text: '' };
 
         await this.sleep(200);
         if (this.isAborted) return;
 
         // オフラインDNSデータから検索
-        const ip = this.dnsData[domain];
+        const ip = (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
 
         if (!ip || ip === 'TIMEOUT') {
             yield { type: 'error', text: `*** ${domain} が見つかりません: Non-existent domain`, failed: true };
@@ -101,9 +102,9 @@ class CommandSimulator {
     // ping コマンド (AsyncGenerator)
     async *ping(domain) {
         if (!domain) {
-            yield { type: 'error', text: '❌ ドメイン名が指定されていません', failed: true };
-            yield { type: 'info', text: '💡 使い方: ping <ドメイン名>' };
-            yield { type: 'info', text: '例: ping google.com' };
+            yield { type: 'error', text: 'ドメイン名が指定されていません', failed: true };
+            yield { type: 'info', text: '使い方: ping <ドメイン名>' };
+            yield { type: 'info', text: '例: ping school.example' };
             return;
         }
 
@@ -120,7 +121,7 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : this.dnsData[domain];
+        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
 
         if (!ip) {
             yield { type: 'error', text: `ping: ${domain}: DNS解決に失敗しました`, failed: true };
@@ -154,7 +155,8 @@ class CommandSimulator {
             if (this.isAborted) return;
 
             const time = (baseTime + Math.random() * 8).toFixed(1);
-            const ttl = Math.floor(Math.random() * 8 + 56);
+            // 同じ経路を戻る応答では、初期TTL 64から中継ルーター数を引く。
+            const ttl = 64 - ((this.routesData[domain]?.length || 4) - 1);
             yield {
                 type: 'success',
                 text: `64 bytes from ${ip}: icmp_seq=${i} ttl=${ttl} time=${time} ms`,
@@ -170,9 +172,9 @@ class CommandSimulator {
     // traceroute コマンド (AsyncGenerator)
     async *traceroute(domain) {
         if (!domain) {
-            yield { type: 'error', text: '❌ ドメイン名が指定されていません', failed: true };
-            yield { type: 'info', text: '💡 使い方: traceroute <ドメイン名>' };
-            yield { type: 'info', text: '例: traceroute google.com' };
+            yield { type: 'error', text: 'ドメイン名が指定されていません', failed: true };
+            yield { type: 'info', text: '使い方: traceroute <ドメイン名>' };
+            yield { type: 'info', text: '例: traceroute school.example' };
             return;
         }
 
@@ -189,7 +191,7 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : this.dnsData[domain];
+        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
 
         if (!ip || ip === 'TIMEOUT') {
             yield { type: 'error', text: `traceroute: ${domain}: Name or service not known`, failed: true };
@@ -250,7 +252,7 @@ class CommandSimulator {
         yield { type: 'success', text: '   IPv4 アドレス . . . . . . . . . . . : 192.168.1.100' };
         yield { type: 'success', text: '   サブネット マスク . . . . . . . . . : 255.255.255.0' };
         yield { type: 'success', text: '   デフォルト ゲートウェイ . . . . . . : 192.168.1.1' };
-        yield { type: 'success', text: '   DNS サーバー. . . . . . . . . . . . : 192.168.1.1' };
+        yield { type: 'success', text: '   DNS サーバー. . . . . . . . . . . . : 192.0.2.53' };
         yield { type: 'success', text: '                                         8.8.8.8' };
     }
 
@@ -272,8 +274,8 @@ class CommandSimulator {
                 }
             }
             yield { type: 'info', text: '--------------------------------------------' };
-            yield { type: 'info', text: '💡 距離: 0=自身, 1=直接接続, 2以上=経由ホップ数, まだ不明=未学習' };
-            yield { type: 'info', text: '💡 特定ドメインへの転送を確認するには: route google.com' };
+            yield { type: 'info', text: '距離: 0=自身, 1=直接接続, 2以上=経由ホップ数, まだ不明=未学習' };
+            yield { type: 'info', text: '特定ドメインへの転送を確認するには: route school.example' };
             return;
         }
 
@@ -290,7 +292,7 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : this.dnsData[domain];
+        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
 
         if (!ip || ip === 'TIMEOUT') {
             yield { type: 'error', text: `route: ${domain}: Name or service not known`, failed: true };
@@ -319,7 +321,7 @@ class CommandSimulator {
         await this.sleep(300);
         if (this.isAborted) return;
 
-        yield { type: 'info', text: `\n[ホップ 1] あなたのPC (192.168.1.100)` };
+        yield { type: 'info', text: `\n[送信元] あなたのPC (192.168.1.100)` };
         yield { type: 'info', text: `宛先                  距離      次ホップ` };
         yield { type: 'info', text: '--------------------------------------------' };
         const pcTableObj = this.routingTables['pc'] || (typeof DEFAULT_ROUTING_TABLES !== 'undefined' ? DEFAULT_ROUTING_TABLES['pc'] : null);
@@ -333,7 +335,7 @@ class CommandSimulator {
         const firstRouter = routes[0];
         yield {
             type: 'success',
-            text: `👉 転送判断: 宛先 ${ip} は外部網のためデフォルトルート (0.0.0.0/0) を選択 -> 次ホップ ${firstRouter.ip} (${firstRouter.name}) へ送信`,
+            text: `転送判断: 宛先 ${ip} は外部網のためデフォルトルート (0.0.0.0/0) を選択 -> 次ホップ ${firstRouter.ip} (${firstRouter.name}) へ送信`,
             hopData: { ip: firstRouter.ip, name: firstRouter.name },
             hopIndex: 0,
             totalHops: routes.length
@@ -348,7 +350,7 @@ class CommandSimulator {
             const nextHop = routes[i + 1];
             const tableObj = this.routingTables[currentRouter.ip] || this._generateFallbackTable(currentRouter, nextHop);
 
-            yield { type: 'info', text: `\n[ホップ ${i + 2}] ${currentRouter.name} (${currentRouter.ip})` };
+            yield { type: 'info', text: `\n[ホップ ${i + 1}] ${currentRouter.name} (${currentRouter.ip})` };
             yield { type: 'info', text: `宛先                  距離      次ホップ` };
             yield { type: 'info', text: '--------------------------------------------' };
             for (const entry of tableObj.table) {
@@ -359,8 +361,8 @@ class CommandSimulator {
 
             const isLastHop = (i === routes.length - 2);
             const decisionText = isLastHop
-                ? `👉 転送判断: 目的地のネットワークが直接接続(距離1) -> 宛先 ${nextHop.ip} (${nextHop.name}) へ直接届ける`
-                : `👉 転送判断: 宛先 ${ip} への最短経路(次ホップ: ${nextHop.ip})を選択 -> ${nextHop.name} へ転送`;
+                ? `転送判断: 目的地のネットワークが直接接続(距離1) -> 宛先 ${nextHop.ip} (${nextHop.name}) へ直接届ける`
+                : `転送判断: 宛先 ${ip} への最短経路(次ホップ: ${nextHop.ip})を選択 -> ${nextHop.name} へ転送`;
 
             yield {
                 type: 'success',
@@ -374,7 +376,7 @@ class CommandSimulator {
         await this.sleep(300);
         if (this.isAborted) return;
 
-        yield { type: 'info', text: `\n🎯 目的地 ${domain} (${ip}) にパケットが到着しました（転送完了）` };
+        yield { type: 'info', text: `\n目的地 ${domain} (${ip}) にパケットが到着しました（転送完了）` };
     }
 
     _generateFallbackTable(currentRouter, nextHop) {
@@ -429,9 +431,9 @@ class CommandSimulator {
             return {
                 hasError: true,
                 results: [
-                    { type: 'error', text: `❌ URL形式では実行できません: ${original}` },
+                    { type: 'error', text: `URL形式では実行できません: ${original}` },
                     { type: 'info', text: '' },
-                    { type: 'info', text: '💡 正しい形式はドメイン名のみです：' },
+                    { type: 'info', text: '正しい形式はドメイン名のみです：' },
                     { type: 'success', text: `   ${command} ${domain}` },
                     { type: 'info', text: '' },
                     { type: 'info', text: 'コマンドを修正して再度実行してください。' }
@@ -463,7 +465,19 @@ class CommandSimulator {
         this.resetAbort();
         const parts = commandLine.trim().split(/\s+/);
         const command = parts[0] ? parts[0].toLowerCase() : '';
-        const arg = parts.slice(1).join(' ');
+        const arg = (parts[1] || '').toLowerCase();
+        const takesTarget = ['nslookup', 'ping', 'traceroute', 'tracert', 'route'].includes(command);
+        if (parts.length > (takesTarget ? 2 : 1)) {
+            yield { type: 'error', text: '引数が多すぎます。コマンドは1行ずつ入力してください。', failed: true };
+            return;
+        }
+        if (takesTarget && /^[0-9.]+$/.test(arg)) {
+            const octets = arg.split('.');
+            if (octets.length !== 4 || octets.some(value => !/^(0|[1-9]\d{0,2})$/.test(value) || Number(value) > 255)) {
+                yield { type: 'error', text: 'IPv4アドレスは0〜255の整数4つをドットで区切ってください。', failed: true };
+                return;
+            }
+        }
 
         switch (command) {
             case 'nslookup':
@@ -500,8 +514,8 @@ class CommandSimulator {
                 break;
 
             default:
-                yield { type: 'error', text: `❌ '${command}' は認識されていません`, failed: true };
-                yield { type: 'info', text: '💡 利用可能なコマンド: nslookup, ping, traceroute, ipconfig, route, clear, help' };
+                yield { type: 'error', text: `'${command}' は認識されていません`, failed: true };
+                yield { type: 'info', text: '利用可能なコマンド: nslookup, ping, traceroute, ipconfig, route, clear, help' };
                 yield { type: 'info', text: '詳しくは「help」と入力してください' };
                 break;
         }

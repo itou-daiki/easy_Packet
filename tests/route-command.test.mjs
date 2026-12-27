@@ -52,24 +52,24 @@ test('route google.com: 経路上各ルータの経路表・転送判断・次�
 
   const fullText = results.map(r => r.text).join('\n');
 
-  // ホップ1 (PC)
-  assert.match(fullText, /\[ホップ 1\] あなたのPC/);
-  assert.match(fullText, /👉 転送判断:.*デフォルトルート.*192\.168\.1\.1/);
+  // 送信元 (PC)
+  assert.match(fullText, /\[送信元\] あなたのPC/);
+  assert.match(fullText, /転送判断:.*デフォルトルート.*192\.168\.1\.1/);
 
-  // ホップ2 (ホームルータ)
-  assert.match(fullText, /\[ホップ 2\] my-router\.local/);
-  assert.match(fullText, /👉 転送判断:.*10\.0\.0\.1/);
+  // ホップ1 (ホームルータ)
+  assert.match(fullText, /\[ホップ 1\] my-router\.local/);
+  assert.match(fullText, /転送判断:.*10\.0\.0\.1/);
 
-  // ホップ3 (ISPルータ)
-  assert.match(fullText, /\[ホップ 3\] provider-router-1\.isp\.net/);
-  assert.match(fullText, /👉 転送判断:.*203\.0\.113\.5/);
+  // ホップ2 (ISPルータ)
+  assert.match(fullText, /\[ホップ 2\] provider-router-1\.isp\.net/);
+  assert.match(fullText, /転送判断:.*203\.0\.113\.5/);
 
-  // ホップ4 (IXルータ)
-  assert.match(fullText, /\[ホップ 4\] ix-router\.net/);
-  assert.match(fullText, /👉 転送判断:.*142\.251\.24\.139/);
+  // ホップ3 (IXルータ)
+  assert.match(fullText, /\[ホップ 3\] ix-router\.net/);
+  assert.match(fullText, /転送判断:.*142\.251\.24\.139/);
 
   // 目的地到達
-  assert.match(fullText, /🎯 目的地 google\.com \(142\.251\.24\.139\) にパケットが到着しました/);
+  assert.match(fullText, /目的地 google\.com \(142\.251\.24\.139\) にパケットが到着しました/);
 
   // アニメーション同期用 hopData が各ホップに付与されていること
   const hopEntries = results.filter(r => r.hopData);

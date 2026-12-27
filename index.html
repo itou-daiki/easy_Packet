@@ -3,212 +3,97 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>easyPacket - ネットワーク学習Webアプリ</title>
-    <link rel="stylesheet" href="style.css?v=20261208-design2">
+    <title>easyPacket - ネットワーク学習シミュレーター</title>
+    <link rel="stylesheet" href="style.css?v=20261227">
 </head>
 <body>
     <header class="header">
-        <h1>easyPacket - ネットワーク学習Webアプリ</h1>
-        <p class="subtitle">Created by Dit-Lab. (Daiki ITO)</p>
+        <div>
+            <h1>easyPacket</h1>
+            <p>ネットワーク学習シミュレーター</p>
+        </div>
+        <a class="guide-link" href="command-guide.html" target="_blank" rel="noopener">コマンド解説ガイド</a>
+        <a class="dit-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.png" alt="DIT-Lab"></a>
     </header>
 
-    <div class="container">
-        <!-- 左エリア: 学習・課題 -->
-        <aside class="tutorial-area">
-            <h2>チュートリアル</h2>
-            <div id="tutorial-content">
-                <h3>ようこそ easyPacket へ</h3>
-                <p>ネットワークの基礎を、実際にコマンドを試しながら学びましょう。</p>
-
-                <div class="getting-started">
-                    <h4>使い方</h4>
-                    <ol>
-                        <li><strong>右側のボタン</strong>をクリックすると、コマンドが自動入力されます</li>
-                        <li><strong>中央のコンソール</strong>にコマンドを直接入力してもOK</li>
-                        <li><strong>Enterキー</strong>で実行、<strong>↑↓キー</strong>で履歴表示</li>
-                    </ol>
-                </div>
-
-                <div class="lesson">
-                    <h4>レッスン1: nslookup を試そう</h4>
-                    <p><strong>何をするコマンド？</strong><br>
-                    ウェブサイトの名前（ドメイン名）から、実際の住所（IPアドレス）を調べます。</p>
-                    <p><strong>試してみよう：</strong></p>
-                    <code>nslookup google.com</code>
-                    <p class="hint">ヒント: 右側の「nslookup google.com」ボタンを押してみましょう。</p>
-                </div>
-
-                <div class="lesson">
-                    <h4>レッスン2: ping でサーバーに接続</h4>
-                    <p><strong>何をするコマンド？</strong><br>
-                    サーバーが元気に動いているか、応答時間はどのくらいかを確認します。</p>
-                    <p><strong>試してみよう：</strong></p>
-                    <code>ping google.com</code>
-                    <p class="hint">ヒント: パケットが飛んでいくアニメーションも見られます。</p>
-                </div>
-
-                <div class="lesson">
-                    <h4>レッスン3: traceroute で経路を調査</h4>
-                    <p><strong>何をするコマンド？</strong><br>
-                    あなたのPCからサーバーまで、パケットがどんな道を通るか追跡します。</p>
-                    <p><strong>試してみよう：</strong></p>
-                    <code>traceroute google.com</code>
-                    <p class="hint">ヒント: 少し時間がかかります。ルーターを1つずつ通過する様子を見てみましょう。</p>
-                </div>
-
-                <div class="lesson">
-                    <h4>レッスン4: ipconfig で自分の情報を確認</h4>
-                    <p><strong>何をするコマンド？</strong><br>
-                    あなたのPCのIPアドレスやネットワーク設定を表示します。</p>
-                    <p><strong>試してみよう：</strong></p>
-                    <code>ipconfig</code>
-                    <p class="hint">ヒント: PCのIPアドレスやデフォルトゲートウェイが表示されます。</p>
-                </div>
-
-                <div class="lesson">
-                    <h4>レッスン5: route で経路表を確認</h4>
-                    <p><strong>何をするコマンド？</strong><br>
-                    PCや各ルーターが持つ経路表（宛先・距離・次ホップ）と転送判断を確認します。</p>
-                    <p><strong>試してみよう：</strong></p>
-                    <code>route</code>
-                    <code>route google.com</code>
-                    <p class="hint">ヒント: 距離0は自身、距離1は直接接続、未知は「まだ不明」と表示されます。</p>
-                </div>
-
-                <div class="challenge">
-                    <h4>チャレンジ問題</h4>
-                    <p>すべてのレッスンが終わったら、試してみましょう：</p>
-                    <ul>
-                        <li>yahoo.co.jp のIPアドレスは？</li>
-                        <li>github.com までの経路は何ホップ？</li>
-                        <li>好きなウェブサイトで試してみよう！</li>
-                    </ul>
-                </div>
+    <main class="container">
+        <section class="commands-area" aria-labelledby="commands">
+            <h2 id="commands">コマンドを試す</h2>
+            <p>ボタンを押すと、教材内で実行します。実際の通信は行いません。</p>
+            <div class="command-buttons">
+                <button class="cmd-btn" data-cmd="nslookup school.example">名前からIPアドレスを調べる<code>nslookup school.example</code></button>
+                <button class="cmd-btn" data-cmd="ping school.example">応答時間を比べる<code>ping school.example</code></button>
+                <button class="cmd-btn" data-cmd="traceroute school.example">通過する機器をたどる<code>traceroute school.example</code></button>
+                <button class="cmd-btn" data-cmd="ipconfig">PCの設定を確認する<code>ipconfig</code></button>
+                <button class="cmd-btn" data-cmd="route">PCの経路表を読む<code>route</code></button>
+                <button class="cmd-btn" data-cmd="route school.example">転送先の選び方を見る<code>route school.example</code></button>
             </div>
-        </aside>
+            <div class="exercise">
+                <h3>別の宛先で試す</h3>
+                <p><code>library.example</code> に変えると、IPアドレスと経路のどこが変わりますか。</p>
+                <button class="cmd-btn" data-cmd="ping library.example">図書館の応答を確認する<code>ping library.example</code></button>
+            </div>
+        </section>
 
-        <!-- 中央エリア: 実行・可視化 -->
-        <main class="visualization-area">
+        <section class="visualization-area" aria-label="シミュレーション">
             <div class="network-diagram">
                 <div class="diagram-header">
                     <h2>ネットワーク模式図</h2>
-                    <div class="diagram-legend" aria-label="ノードの凡例">
-                        <span class="legend-item"><span class="legend-dot pc"></span>PC</span>
-                        <span class="legend-item"><span class="legend-dot router"></span>ルーター</span>
-                        <span class="legend-item"><span class="legend-dot isp"></span>ISP</span>
-                        <span class="legend-item"><span class="legend-dot dest"></span>目的地</span>
-                    </div>
                 </div>
                 <div class="canvas-wrapper">
-                    <canvas id="network-canvas" width="800" height="400"></canvas>
+                    <canvas id="network-canvas" width="800" height="250" aria-label="PCからルーターとISPを経てDNSまたはサーバーに至る経路"></canvas>
+                </div>
+                <div class="diagram-legend">
+                    <span>PC</span><span>ルーター</span><span>ISP</span><span>DNS</span><span>目的地</span>
                 </div>
             </div>
 
             <div class="console-wrapper">
                 <div class="console-header">
                     <h2>コンソール</h2>
-                    <button id="abort-btn" class="abort-btn" style="display: none;" title="実行中のコマンドを中断 (Esc)">中止 (Esc)</button>
+                    <button id="abort-btn" style="display: none;">中止 (Esc)</button>
+                    <button class="cmd-btn clear" data-cmd="clear">表示を消す</button>
                 </div>
-                <div id="console-output"></div>
+                <div id="console-output" role="log" aria-label="実行結果" tabindex="0"></div>
                 <div class="console-input-wrapper">
-                    <span class="prompt">$ </span>
-                    <textarea id="console-input" placeholder="コマンドを入力してください (例: ping google.com) ↑↓キーで履歴表示"></textarea>
+                    <label for="console-input">コマンド入力</label>
+                    <textarea id="console-input" rows="1" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="例　ping school.example"></textarea>
+                    <button id="run-btn">実行</button>
                 </div>
+                <p class="keys">Enter で実行　↑ ↓ で履歴　Esc で中止</p>
             </div>
-        </main>
+        </section>
+    </main>
 
-        <!-- 右エリア: コマンド・用語 -->
-        <aside class="commands-area">
-            <div class="command-buttons">
-                <h2>クイックコマンド</h2>
-                <p class="command-help">クリックするとコマンドが実行されます</p>
+    <section class="notes">
+        <details>
+            <summary>結果を読むためのヒント</summary>
+            <ol>
+                <li>nslookup の最初の Address は問い合わせ先のDNSサーバーです。最後の Address が、調べた名前に対応するIPアドレスです。</li>
+                <li>ping の time は応答までの往復時間です。同じ宛先で4回の値を比べてみましょう。</li>
+                <li>traceroute の各行の先頭は、PCから数えたホップ番号です。模式図の番号と照らし合わせてください。</li>
+                <li>ipconfig で表示されるデフォルトゲートウェイは、別のネットワークへ向かうときの出口です。</li>
+                <li>route の「次ホップ」は次の転送先です。宛先を付けると、機器ごとの転送判断も確認できます。</li>
+            </ol>
+        </details>
+        <details>
+            <summary>用語集</summary>
+            <dl>
+                <dt>IPアドレス</dt><dd>ネットワーク上で通信相手を識別する番号。</dd>
+                <dt>ドメイン名</dt><dd>school.example のように、人が読みやすい名前。</dd>
+                <dt>DNS</dt><dd>ドメイン名に対応するIPアドレスなどを調べる仕組み。</dd>
+                <dt>パケット</dt><dd>ネットワークで送受信するデータのまとまり。</dd>
+                <dt>ルーター</dt><dd>宛先を見て異なるネットワークの間でパケットを転送する機器。</dd>
+                <dt>ISP</dt><dd>インターネット接続サービスを提供する事業者。図ではその中継機器を表します。</dd>
+                <dt>経路表</dt><dd>宛先のネットワークに応じて、次にどこへ転送するかを決める表。</dd>
+                <dt>TTL</dt><dd>パケットが通過できる残りのホップ数。ルーターで転送されるたびに減ります。</dd>
+            </dl>
+        </details>
+    </section>
 
-                <div class="cmd-group">
-                    <h3>基本コマンド</h3>
-                    <button class="cmd-btn" data-cmd="nslookup google.com" title="ドメイン名からIPアドレスを調べる">
-                        nslookup google.com
-                        <small>IPアドレスを調べる</small>
-                    </button>
-                    <button class="cmd-btn" data-cmd="ping google.com" title="サーバーの応答を確認">
-                        ping google.com
-                        <small>応答を確認</small>
-                    </button>
-                    <button class="cmd-btn" data-cmd="traceroute google.com" title="パケットの経路を追跡">
-                        traceroute google.com
-                        <small>経路を追跡</small>
-                    </button>
-                    <button class="cmd-btn" data-cmd="ipconfig" title="自分のIPアドレスを表示">
-                        ipconfig
-                        <small>自分の情報を表示</small>
-                    </button>
-                    <button class="cmd-btn" data-cmd="route" title="自分の経路表を表示">
-                        route
-                        <small>経路表を表示</small>
-                    </button>
-                    <button class="cmd-btn" data-cmd="route google.com" title="各ルータの経路表と転送判断を表示">
-                        route google.com
-                        <small>中継ルータの経路表</small>
-                    </button>
-                </div>
-
-                <div class="cmd-group">
-                    <h3>その他</h3>
-                    <button class="cmd-btn" data-cmd="ping github.com" title="GitHubサーバーに接続">
-                        ping github.com
-                    </button>
-                    <button class="cmd-btn clear" data-cmd="clear" title="画面をクリア">
-                        clear
-                        <small>画面をクリア</small>
-                    </button>
-                </div>
-            </div>
-
-            <div class="help-section">
-                <h2>ヘルプ</h2>
-                <a href="command-guide.html" target="_blank" class="help-link">
-                    コマンド解説ガイド
-                    <small>詳しい使い方を見る</small>
-                </a>
-                <p class="help-note">※ 新しいタブで開きます</p>
-            </div>
-
-            <div class="glossary">
-                <h2>用語集</h2>
-                <div class="term">
-                    <h4>IPアドレス</h4>
-                    <p>ネットワーク上のコンピュータを識別する番号。住所のようなもの。</p>
-                </div>
-                <div class="term">
-                    <h4>ドメイン名</h4>
-                    <p>Webサイトの住所を表す名前。例: google.com、github.com。人間が覚えやすいように作られている。</p>
-                </div>
-                <div class="term">
-                    <h4>DNS</h4>
-                    <p>Domain Name System。ドメイン名をIPアドレスに変換する仕組み。</p>
-                </div>
-                <div class="term">
-                    <h4>パケット</h4>
-                    <p>ネットワークで送受信されるデータの小さな単位。荷物のようなもの。</p>
-                </div>
-                <div class="term">
-                    <h4>ルーター</h4>
-                    <p>パケットを目的地まで中継する装置。交差点のようなもの。</p>
-                </div>
-                <div class="term">
-                    <h4>経路表（ルーティングテーブル）</h4>
-                    <p>ルータやPCがパケットをどの次ホップ（隣の機器）へ転送すべきかを記録した表。宛先・距離・次ホップなどで構成される。</p>
-                </div>
-                <div class="term">
-                    <h4>TTL (Time To Live)</h4>
-                    <p>パケットが経由できるルーターの最大数。無限ループを防ぐ。</p>
-                </div>
-            </div>
-        </aside>
-    </div>
-
-    <script src="data.js?v=20261208-design2"></script>
-    <script src="simulator.js?v=20261208-design2"></script>
-    <script src="visualizer.js?v=20261208-design2"></script>
-    <script src="app.js?v=20261208-design2"></script>
+    <script src="data.js?v=20261227"></script>
+    <script src="simulator.js?v=20261227"></script>
+    <script src="visualizer.js?v=20261227"></script>
+    <script src="app.js?v=20261227"></script>
 </body>
 </html>

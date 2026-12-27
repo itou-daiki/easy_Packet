@@ -4,235 +4,17 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
-    <style>
-        :root {
-            --color-primary: #0071BC;
-            --color-primary-hover: #005a94;
-            --color-primary-subtle: #eef6fc;
-            --color-bg: #f4f6f8;
-            --color-surface: #ffffff;
-            --color-text: #1e293b;
-            --color-text-muted: #475569;
-            --color-border: #d5dde5;
-            --console-bg: #161b22;
-            --console-success: #7ee787;
-            --font-sans: system-ui, -apple-system, "Hiragino Sans", "Hiragino Kaku Gothic ProN", "Noto Sans JP", "Yu Gothic", sans-serif;
-            --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Noto Sans Mono", monospace;
-        }
-
-        * {
-            margin: 0;
-            padding: 0;
-            box-sizing: border-box;
-        }
-
-        body {
-            font-family: var(--font-sans);
-            background: var(--color-bg);
-            color: var(--color-text);
-            line-height: 1.65;
-        }
-
-        .header {
-            background: var(--color-primary);
-            color: #ffffff;
-            padding: 18px 20px;
-            text-align: center;
-            border-bottom: 1px solid var(--color-primary-hover);
-        }
-
-        .header h1 {
-            font-size: 1.45rem;
-            font-weight: 700;
-            margin-bottom: 6px;
-        }
-
-        .header p {
-            font-size: 0.9rem;
-            color: rgba(255, 255, 255, 0.9);
-        }
-
-        .container {
-            max-width: 900px;
-            margin: 24px auto;
-            padding: 0 20px;
-        }
-
-        .back-link {
-            display: inline-block;
-            margin-bottom: 18px;
-            padding: 8px 16px;
-            background: var(--color-primary);
-            color: #ffffff;
-            text-decoration: none;
-            border-radius: 4px;
-            font-size: 0.9rem;
-            font-weight: 600;
-            transition: background-color 0.15s ease;
-        }
-
-        .back-link:hover {
-            background: var(--color-primary-hover);
-        }
-
-        .guide-nav {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 8px;
-            margin-bottom: 20px;
-            padding: 12px 14px;
-            background: var(--color-surface);
-            border: 1px solid var(--color-border);
-            border-radius: 6px;
-        }
-
-        .guide-nav a {
-            padding: 5px 10px;
-            background: var(--color-primary-subtle);
-            color: var(--color-primary-hover);
-            border: 1px solid #b6d8f2;
-            border-radius: 4px;
-            text-decoration: none;
-            font-family: var(--font-mono);
-            font-size: 0.85rem;
-            font-weight: 600;
-        }
-
-        .guide-nav a:hover {
-            background: var(--color-primary);
-            color: #ffffff;
-            border-color: var(--color-primary);
-        }
-
-        .route-table {
-            width: 100%;
-            border-collapse: collapse;
-            margin: 10px 0;
-            font-size: 0.88rem;
-        }
-
-        .route-table th,
-        .route-table td {
-            border: 1px solid var(--color-border);
-            padding: 7px 10px;
-            text-align: left;
-        }
-
-        .route-table th {
-            background: #eef2f6;
-            color: var(--color-text);
-            font-weight: 700;
-        }
-
-        .command-section {
-            background: var(--color-surface);
-            border: 1px solid var(--color-border);
-            border-radius: 6px;
-            padding: 22px 24px;
-            margin-bottom: 18px;
-        }
-
-        .command-section h2 {
-            color: var(--color-primary);
-            font-size: 1.25rem;
-            margin-bottom: 14px;
-            padding-bottom: 8px;
-            border-bottom: 1px solid var(--color-border);
-        }
-
-        .command-section h3 {
-            color: var(--color-text);
-            font-size: 1rem;
-            margin-top: 18px;
-            margin-bottom: 8px;
-        }
-
-        .syntax {
-            background: var(--console-bg);
-            color: var(--console-success);
-            padding: 10px 14px;
-            border-radius: 4px;
-            font-family: var(--font-mono);
-            margin: 8px 0;
-            font-size: 0.9rem;
-        }
-
-        .example {
-            background: var(--color-primary-subtle);
-            border: 1px solid #b6d8f2;
-            border-left: 3px solid var(--color-primary);
-            padding: 14px;
-            margin: 14px 0;
-            border-radius: 4px;
-        }
-
-        .example h4 {
-            color: var(--color-primary-hover);
-            margin-bottom: 8px;
-        }
-
-        .warning {
-            background: #fffbeb;
-            border: 1px solid #fde68a;
-            border-left: 3px solid #d97706;
-            padding: 14px;
-            margin: 14px 0;
-            border-radius: 4px;
-        }
-
-        .warning h4 {
-            color: #92400e;
-            margin-bottom: 8px;
-        }
-
-        .tip {
-            background: #f0fdf4;
-            border: 1px solid #bbf7d0;
-            border-left: 3px solid #15803d;
-            padding: 14px;
-            margin: 14px 0;
-            border-radius: 4px;
-        }
-
-        .tip h4 {
-            color: #166534;
-            margin-bottom: 8px;
-        }
-
-        ul, ol {
-            margin-left: 22px;
-            margin-top: 8px;
-        }
-
-        li {
-            margin-bottom: 6px;
-        }
-
-        code {
-            background: #eef2f6;
-            padding: 2px 6px;
-            border-radius: 3px;
-            font-family: var(--font-mono);
-            color: #be123c;
-            font-size: 0.9em;
-        }
-
-        .footer {
-            text-align: center;
-            padding: 20px;
-            color: var(--color-text-muted);
-            font-size: 0.85rem;
-            margin-top: 32px;
-        }
-    </style>
+    <link rel="stylesheet" href="style.css?v=20261227">
 </head>
-<body>
-    <div class="header">
-        <h1>コマンド解説ガイド</h1>
-        <p>easyPacketで使用できるネットワークコマンドの詳細な説明</p>
-    </div>
-
-    <div class="container">
+<body class="guide">
+    <header class="header">
+        <div>
+            <h1>コマンド解説ガイド</h1>
+            <p>easyPacket の教材内で動くコマンド</p>
+        </div>
+        <a class="dit-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.png" alt="DIT-Lab"></a>
+    </header>
+    <main>
         <a href="index.html" class="back-link">← アプリに戻る</a>
 
         <nav class="guide-nav" aria-label="コマンド目次">
@@ -253,21 +35,20 @@
             <div class="syntax">nslookup ドメイン名</div>
 
             <h3>説明</h3>
-            <p>nslookup（Name Server Lookup）は、ドメイン名（例: google.com）をIPアドレス（例: 142.251.24.139）に変換するコマンドです。インターネット上のコンピュータは実際にはIPアドレスで通信していますが、人間が覚えやすいようにドメイン名が使われています。このコマンドは、その変換作業（DNS解決）を確認できます。</p>
+            <p>nslookup（Name Server Lookup）は、ドメイン名（例: school.example）をIPアドレス（例: 192.0.2.1）に変換するコマンドです。インターネット上のコンピュータは実際にはIPアドレスで通信していますが、人間が覚えやすいようにドメイン名が使われています。このコマンドは、その変換作業（DNS解決）を確認できます。</p>
 
             <div class="example">
                 <h4>正しい例</h4>
-                <div class="syntax">nslookup google.com</div>
-                <div class="syntax">nslookup github.com</div>
-                <div class="syntax">nslookup yahoo.co.jp</div>
+                <div class="syntax">nslookup school.example</div>
+                <div class="syntax">nslookup library.example</div>
             </div>
 
             <div class="warning">
                 <h4>よくある間違い</h4>
-                <p><strong>❌ 間違い:</strong></p>
-                <div class="syntax">nslookup https://google.com</div>
-                <div class="syntax">nslookup www.google.com/search</div>
-                <p><strong>理由:</strong> nslookupはドメイン名のみを指定します。<code>https://</code>などのプロトコルや、<code>/search</code>などのパス、<code>www.</code>などのサブドメインは通常必要ありません。</p>
+                <p><strong>間違い:</strong></p>
+                <div class="syntax">nslookup https://school.example</div>
+                <div class="syntax">nslookup www.school.example/search</div>
+                <p><strong>理由:</strong> この教材に登録した名前は <code>school.example</code> です。<code>www.school.example</code> は別の名前です。URLの先頭やパスを付けずに入力します。</p>
             </div>
 
             <div class="tip">
@@ -292,33 +73,28 @@
 
             <div class="example">
                 <h4>正しい例</h4>
-                <div class="syntax">ping google.com</div>
-                <div class="syntax">ping github.com</div>
-                <div class="syntax">ping 8.8.8.8</div>
-                <p><small>※ 8.8.8.8 はGoogleの公開DNSサーバーのIPアドレスです</small></p>
+                <div class="syntax">ping school.example</div>
+                <div class="syntax">ping library.example</div>
+                <div class="syntax">ping 192.0.2.1</div>
+                <p><small>※ 192.0.2.1 は教材の school.exampleのIPアドレスです</small></p>
             </div>
 
             <h3>出力の見方</h3>
             <ul>
                 <li><strong>icmp_seq:</strong> パケットの連番</li>
-                <li><strong>ttl (Time To Live):</strong> パケットが経由できるルーターの最大数</li>
+                <li><strong>ttl (Time To Live):</strong> パケットが通過できる残りのホップ数</li>
                 <li><strong>time:</strong> 応答時間（ミリ秒）。小さいほど高速</li>
             </ul>
 
             <div class="tip">
-                <h4>応答時間の目安</h4>
-                <ul>
-                    <li><strong>1-20ms:</strong> 非常に良好（近距離のサーバー）</li>
-                    <li><strong>20-50ms:</strong> 良好（国内サーバー）</li>
-                    <li><strong>50-100ms:</strong> 普通（遠距離サーバー）</li>
-                    <li><strong>100ms以上:</strong> やや遅い（海外サーバーや混雑時）</li>
-                </ul>
+                <h4>応答時間の比べ方</h4>
+                <p>同じ宛先でも往復時間は毎回変わります。ここでは模擬値を表示しており、実際の距離や通信速度は分かりません。</p>
             </div>
 
             <div class="warning">
                 <h4>よくある間違い</h4>
-                <p><strong>❌ 間違い:</strong></p>
-                <div class="syntax">ping https://example.com/about</div>
+                <p><strong>間違い:</strong></p>
+                <div class="syntax">ping https://school.example/about</div>
                 <p><strong>理由:</strong> pingはドメイン名またはIPアドレスのみを指定します。URL形式は使えません。</p>
             </div>
         </div>
@@ -331,12 +107,12 @@
             <div class="syntax">traceroute ドメイン名</div>
 
             <h3>説明</h3>
-            <p>tracerouteは、あなたのPCから目的地のサーバーまで、パケットがどのような経路（ルーター）を通って到達するかを表示するコマンドです。インターネットは複数のルーターを経由して通信しており、その「道のり」を可視化できます。</p>
+            <p>tracerouteは、教材のPCから目的地のサーバーまで、パケットがどのような経路（ルーター）を通って到達するかを表示するコマンドです。インターネットは複数のルーターを経由して通信しており、その「道のり」を可視化できます。</p>
 
             <div class="example">
                 <h4>正しい例</h4>
-                <div class="syntax">traceroute google.com</div>
-                <div class="syntax">traceroute github.com</div>
+                <div class="syntax">traceroute school.example</div>
+                <div class="syntax">traceroute library.example</div>
             </div>
 
             <h3>出力の見方</h3>
@@ -347,22 +123,17 @@
             </ul>
 
             <div class="tip">
-                <h4>tracerouteでわかること</h4>
-                <ul>
-                    <li>あなたのPCからサーバーまでの物理的な経路</li>
-                    <li>どのルーターで遅延が発生しているか</li>
-                    <li>パケットがどのISP（プロバイダ）を経由しているか</li>
-                    <li>海外サーバーの場合、どの国を経由しているか</li>
-                </ul>
+                <h4>経路の読み方</h4>
+                <p>教材のPCは送信元です。ホップ1はその先の最初のルーター、最後のホップは目的地です。</p>
             </div>
 
             <div class="warning">
                 <h4>よくある間違い</h4>
-                <p><strong>❌ 間違い:</strong></p>
-                <div class="syntax">traceroute https://kou.oita-ed.jp/hita/</div>
-                <p><strong>✅ 正しい:</strong></p>
-                <div class="syntax">traceroute kou.oita-ed.jp</div>
-                <p><strong>理由:</strong> <code>https://</code>というプロトコルや<code>/hita/</code>というパスは不要です。ドメイン名のみを指定してください。</p>
+                <p><strong>間違い:</strong></p>
+                <div class="syntax">traceroute https://school.example/lesson/</div>
+                <p><strong>正しい:</strong></p>
+                <div class="syntax">traceroute school.example</div>
+                <p><strong>理由:</strong> <code>https://</code>というプロトコルや<code>/lesson/</code>というパスは不要です。ドメイン名のみを指定してください。</p>
             </div>
 
             <div class="warning">
@@ -379,11 +150,11 @@
             <div class="syntax">ipconfig</div>
 
             <h3>説明</h3>
-            <p>ipconfigは、あなたのPCのネットワーク設定情報を表示するコマンドです。自分のIPアドレス、サブネットマスク、デフォルトゲートウェイ（ルーター）の情報などが確認できます。</p>
+            <p>ipconfigは、教材のPCのネットワーク設定情報を表示するコマンドです。自分のIPアドレス、サブネットマスク、デフォルトゲートウェイ（ルーター）の情報などが確認できます。</p>
 
             <h3>出力の見方</h3>
             <ul>
-                <li><strong>IPv4 Address:</strong> あなたのPCのローカルIPアドレス（192.168.x.xなど）</li>
+                <li><strong>IPv4 Address:</strong> 教材のPCのローカルIPアドレス（192.168.x.xなど）</li>
                 <li><strong>Subnet Mask:</strong> ネットワークの範囲を示すマスク</li>
                 <li><strong>Default Gateway:</strong> インターネットへの出口となるルーター</li>
                 <li><strong>DNS Server:</strong> ドメイン名をIPアドレスに変換するサーバー</li>
@@ -399,61 +170,12 @@
 
             <div class="warning">
                 <h4>プライバシーについて</h4>
-                <p>実際のグローバルIPアドレスはおおよその位置情報を特定できる情報です。他人に教える際は注意してください。このアプリで表示される情報は学習用の架空構成であり、外部への通信は一切行いません。</p>
-            </div>
-
-            <h3>実際のPCでIPアドレスを調べる方法</h3>
-            <p>easyPacket以外で、実際のPCのIPアドレスを確認する方法を紹介します。</p>
-
-            <div class="example">
-                <h4>Windows の場合</h4>
-                <p><strong>方法1: コマンドプロンプトを使う</strong></p>
-                <ol>
-                    <li>「Windowsキー + R」を押す</li>
-                    <li>「cmd」と入力してEnterキーを押す</li>
-                    <li>コマンドプロンプトが開いたら、以下のコマンドを入力：
-                        <div class="syntax">ipconfig</div>
-                    </li>
-                    <li>「IPv4 アドレス」の項目を確認</li>
-                </ol>
-                <p><strong>方法2: 設定画面から確認</strong></p>
-                <ol>
-                    <li>「設定」→「ネットワークとインターネット」を開く</li>
-                    <li>接続中のネットワーク（Wi-Fiまたはイーサネット）をクリック</li>
-                    <li>「プロパティ」をクリック</li>
-                    <li>「IPv4 アドレス」の項目を確認</li>
-                </ol>
+                <p>表示されるのは教材用の架空の情報です。使っている端末の設定を取得したり、入力した相手に通信したりすることはありません。</p>
             </div>
 
             <div class="example">
-                <h4>Mac の場合</h4>
-                <p><strong>方法1: ターミナルを使う</strong></p>
-                <ol>
-                    <li>「command + スペース」でSpotlight検索を開く</li>
-                    <li>「ターミナル」と入力してEnterキーを押す</li>
-                    <li>ターミナルが開いたら、以下のコマンドを入力：
-                        <div class="syntax">ifconfig</div>
-                        または
-                        <div class="syntax">ipconfig getifaddr en0</div>
-                        <small>※ en0はWi-Fi接続の場合。有線接続の場合はen1を使います</small>
-                    </li>
-                </ol>
-                <p><strong>方法2: システム環境設定から確認</strong></p>
-                <ol>
-                    <li>Appleメニュー →「システム環境設定（またはシステム設定）」を開く</li>
-                    <li>「ネットワーク」をクリック</li>
-                    <li>接続中のネットワーク（Wi-Fiまたはイーサネット）を選択</li>
-                    <li>「IPアドレス」の項目を確認</li>
-                </ol>
-            </div>
-
-            <div class="tip">
-                <h4>グローバルIPアドレスを調べる方法</h4>
-                <p>上記の方法で確認できるのはローカルIPアドレスです。グローバルIPアドレスを確認するには：</p>
-                <ul>
-                    <li>Webブラウザで「確認くん」などのサイトにアクセス</li>
-                    <li>コマンドラインから: <code>curl ifconfig.me</code> (WindowsのPowerShellやMacのターミナルで使用可能)</li>
-                </ul>
+                <h4>教材での確認</h4>
+                <p>PCのアドレスは 192.168.1.100、デフォルトゲートウェイは 192.168.1.1 です。traceroute で最初に表示された機器と比べてみましょう。</p>
             </div>
         </div>
 
@@ -494,14 +216,14 @@
             <div class="example">
                 <h4>正しい例</h4>
                 <div class="syntax">route</div>
-                <p><small>あなたのPCが持つ経路表を表示します。</small></p>
-                <div class="syntax">route google.com</div>
-                <p><small>google.com までの経路上にある各ルーターの経路表と転送判断を順に表示します。</small></p>
+                <p><small>教材のPCが持つ経路表を表示します。</small></p>
+                <div class="syntax">route school.example</div>
+                <p><small>school.example までの経路上にある各ルーターの経路表と転送判断を順に表示します。</small></p>
             </div>
 
             <div class="tip">
                 <h4>traceroute とのつながり</h4>
-                <p><code>traceroute google.com</code> で見えた経由ルーターが、それぞれ「なぜ次のルーターを選んだのか」を <code>route google.com</code> の経路表から確認できます。</p>
+                <p><code>traceroute school.example</code> で見えた経由ルーターが、それぞれ「なぜ次のルーターを選んだのか」を <code>route school.example</code> の経路表から確認できます。</p>
             </div>
         </div>
 
@@ -526,10 +248,6 @@
             <h3>説明</h3>
             <p>コンソール画面の表示内容をすべて消去します。実行履歴は残るので、↑キーで過去のコマンドを呼び出せます。</p>
         </div>
-    </div>
-
-    <div class="footer">
-        <p>Created by Dit-Lab. (Daiki ITO) | easyPacket - ネットワーク学習Webアプリ</p>
-    </div>
+    </main>
 </body>
 </html>

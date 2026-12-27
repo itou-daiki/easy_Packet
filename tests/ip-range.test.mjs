@@ -118,8 +118,8 @@ test("data.js の埋め込みデータ内の全IPがRFC予約領域または許�
           `data.js DEFAULT_ROUTING_TABLES ${key} の宛先 ${entry.dest} (${destIp}) は不正です`
         );
       }
-      // nextHop の検証 ("自身", "-", "まだ不明" は除外)
-      if (entry.nextHop !== '自身' && entry.nextHop !== '-' && entry.nextHop !== 'まだ不明') {
+      // nextHop の検証 ("自身", "-", "まだ不明", "直接接続" は除外)
+      if (!['自身', '-', 'まだ不明', '直接接続'].includes(entry.nextHop)) {
         assert.ok(
           isValidEducationalIp(entry.nextHop),
           `data.js DEFAULT_ROUTING_TABLES ${key} の次ホップ (${entry.nextHop}) は不正です`
@@ -175,7 +175,8 @@ test("index.html に外部CDNや外部リソースへの依存（http/https）�
   const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf-8");
   
   // link / script / img タグ等で http:// または https:// が含まれていないこと
-  const urlMatches = indexHtml.match(/https?:\/\/[^\s"'`<>]+/g) || [];
+  const assets = indexHtml.replace(/<a\s[^>]*href="https:\/\/dit-lab\.jp\/"[^>]*>/g, '');
+  const urlMatches = assets.match(/https?:\/\/[^\s"'`<>]+/g) || [];
   assert.equal(
     urlMatches.length,
     0,

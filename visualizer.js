@@ -16,7 +16,8 @@ class NetworkVisualizer {
         this.lastCommand = null; // 最後に実行したコマンド
         this.setupCanvas();
         this.drawStaticNetwork();
-        this.animate();
+        this.generation = 0;
+        this.framePending = false;
         this.setupReplayButton();
     }
 
@@ -65,12 +66,12 @@ class NetworkVisualizer {
     setupReplayButton() {
         const replayBtn = document.createElement('button');
         replayBtn.id = 'replay-animation';
-        replayBtn.textContent = '🔄 アニメーション再生';
+        replayBtn.textContent = 'もう一度再生';
         replayBtn.className = 'replay-btn';
         replayBtn.style.display = 'none';
         replayBtn.onclick = () => this.replayLastAnimation();
         
-        const parent = document.querySelector('.canvas-wrapper') || document.querySelector('.network-diagram');
+        const parent = document.querySelector('.diagram-header') || document.querySelector('.canvas-wrapper');
         if (parent) {
             parent.appendChild(replayBtn);
         }
@@ -83,30 +84,29 @@ class NetworkVisualizer {
         }
     }
 
-    executeAnimation(commandData) {
-        this.lastCommand = commandData;
-        const replayBtn = document.getElementById('replay-animation');
-        if (replayBtn) replayBtn.style.display = 'block';
+    resetDisplay() {
+        this.clearPackets();
+        this.setupRoute(null);
+        this.lastCommand = null;
+        const replay = document.getElementById('replay-animation');
+        if (replay) replay.style.display = 'none';
+    }
 
+    enableReplay(commandData) {
+        this.lastCommand = commandData;
+        const replay = document.getElementById('replay-animation');
+        if (replay) replay.style.display = 'inline-flex';
+    }
+
+    executeAnimation(commandData) {
         if (commandData.failed) {
             this.animateFailure(commandData);
-            return;
-        }
-
-        switch (commandData.type) {
-            case 'nslookup':
-                this.animateNslookup();
-                break;
-            case 'ping':
-                this.animatePing(commandData.route);
-                break;
-            case 'traceroute':
-            case 'route':
-                this.animateTraceroute(commandData.route);
-                break;
-            case 'ipconfig':
-                this.animateIpconfig();
-                break;
+        } else if (commandData.type === 'nslookup') {
+            this.animateNslookup();
+        } else if (commandData.type === 'ping') {
+            this.animatePingStep(commandData.route);
+        } else if (commandData.type === 'traceroute') {
+            this.animateTraceroute(commandData.route);
         }
     }
 
@@ -141,7 +141,7 @@ class NetworkVisualizer {
         nodes.push({
             x: leftMargin,
             y: centerY,
-            label: '🖥️ PC',
+            label: 'PC',
             fullLabel: 'あなたのPC',
             color: '#0071BC',
             name: 'pc',
@@ -153,42 +153,23 @@ class NetworkVisualizer {
             const hopNumber = index + 1;
             const isEven = hopNumber % 2 === 0;
 
-            // ノードタイプを判定してアイコンと色を設定
-            let icon = '🔀';
             let color = '#0f766e';
-            let shortLabel = `#${hopNumber}`;
-
-            if (hop.name.includes('home-router') || hop.name.includes('my-router')) {
-                icon = '🏠';
-                color = '#0284c7';
-                shortLabel = 'ホーム';
-            } else if (hop.name.includes('gateway') || hop.name.includes('isp')) {
-                icon = '🌐';
-                color = '#b45309';
-                shortLabel = 'ISP';
-            } else if (hop.name.includes('international') || hop.name.includes('ix')) {
-                icon = '🌍';
-                color = '#be123c';
-                shortLabel = 'IX';
-            } else if (hop.name.includes('backbone')) {
-                icon = '⚡';
-                color = '#4338ca';
-                shortLabel = 'BB';
-            } else if (hop.name.includes('edge') || hop.name.includes('cdn')) {
-                icon = '☁️';
-                color = '#0369a1';
-                shortLabel = 'CDN';
-            } else if (index === routeData.length - 1) {
-                icon = '🎯';
+            let shortLabel = 'ルーター';
+            if (index === routeData.length - 1) {
                 color = '#15803d';
                 shortLabel = '目的地';
+            } else if (hop.name.includes('isp') || hop.name.includes('gateway')) {
+                color = '#b45309';
+                shortLabel = 'ISP';
+            } else if (hop.name.includes('ix')) {
+                shortLabel = 'IX';
             }
 
             nodes.push({
                 x: leftMargin + spacing * hopNumber,
                 y: isEven ? centerY + verticalOffset : centerY - verticalOffset,
-                label: `${icon} ${shortLabel}`,
-                fullLabel: hop.name,
+                label: shortLabel,
+                fullLabel: hop.ip,
                 color: color,
                 name: hop.name,
                 ip: hop.ip,
@@ -227,12 +208,12 @@ class NetworkVisualizer {
             const branchY = Math.min(55, Math.max(28, (this.height - 96) / 2));
 
             this.nodes = {
-                pc: { x: colX(0), y: centerY, label: isNarrow ? 'PC' : '🖥️ あなたのPC', color: '#0071BC' },
-                router1: { x: colX(1), y: centerY, label: isNarrow ? 'ルータ1' : '🔀 ルーター1', color: '#0f766e' },
-                isp: { x: colX(2), y: centerY, label: isNarrow ? 'ISP' : '☁️ ISP', color: '#b45309' },
-                router2: { x: colX(3), y: centerY - branchY, label: isNarrow ? 'ルータ2' : '🔀 ルーター2', color: '#0f766e' },
-                dns: { x: colX(3), y: centerY + branchY, label: isNarrow ? 'DNS' : '🌐 DNS', color: '#4338ca' },
-                server: { x: colX(4), y: centerY, label: isNarrow ? 'サーバ' : '🖥️ サーバー', color: '#15803d' }
+                pc: { x: colX(0), y: centerY, label: isNarrow ? 'PC' : 'あなたのPC', color: '#0071BC' },
+                router1: { x: colX(1), y: centerY, label: isNarrow ? 'ルータ1' : 'ルーター1', color: '#0f766e' },
+                isp: { x: colX(2), y: centerY, label: isNarrow ? 'ISP' : 'ISP', color: '#b45309' },
+                router2: { x: colX(3), y: centerY - branchY, label: isNarrow ? 'ルータ2' : 'ルーター2', color: '#0f766e' },
+                dns: { x: colX(3), y: centerY + branchY, label: isNarrow ? 'DNS' : 'DNS', color: '#4338ca' },
+                server: { x: colX(4), y: centerY, label: isNarrow ? 'サーバ' : 'サーバー', color: '#15803d' }
             };
 
             // 接続線を描画
@@ -285,7 +266,8 @@ class NetworkVisualizer {
         const hasDetail = Boolean(node.fullLabel && node.fullLabel !== node.label);
         const labelOffset = isNarrow ? 24 : 30;
         const labelY = isLower ? node.y + labelOffset + 2 : (hasDetail ? node.y - (labelOffset + 12) : node.y - labelOffset);
-        this.ctx.fillStyle = '#1e293b';
+        const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
+        this.ctx.fillStyle = dark ? '#edf5ff' : '#17202c';
         this.ctx.font = isNarrow ? 'bold 10px sans-serif' : 'bold 12px sans-serif';
         this.ctx.textAlign = 'center';
         this.ctx.textBaseline = 'middle';
@@ -295,19 +277,21 @@ class NetworkVisualizer {
         if (hasDetail) {
             const detailY = isLower ? labelY + 12 : node.y - (labelOffset - 1);
             this.ctx.font = '9px sans-serif';
-            this.ctx.fillStyle = '#334155';
+            this.ctx.fillStyle = dark ? '#bbcee5' : '#334155';
 
             // 長すぎる場合は省略
             let displayName = node.fullLabel;
             if (displayName.length > 18) {
                 displayName = displayName.substring(0, 15) + '...';
             }
-            this.ctx.fillText(displayName, node.x, detailY);
+            const edge = Math.min(this.ctx.measureText(displayName).width / 2 + 2, this.width / 2);
+            this.ctx.fillText(displayName, Math.min(this.width - edge, Math.max(edge, node.x)), detailY);
         }
     }
 
     // パケットを追加
     addPacket(route, color = '#ff6b6b', speed = 2) {
+        this.requestFrame();
         this.packets.push({
             route: route,
             currentIndex: 0,
@@ -315,6 +299,15 @@ class NetworkVisualizer {
             color: color,
             speed: speed,
             active: true
+        });
+    }
+
+    requestFrame() {
+        if (this.framePending) return;
+        this.framePending = true;
+        requestAnimationFrame(() => {
+            this.framePending = false;
+            this.animate();
         });
     }
 
@@ -355,7 +348,7 @@ class NetworkVisualizer {
             return true;
         });
 
-        requestAnimationFrame(() => this.animate());
+        if (this.packets.length) this.requestFrame();
     }
 
     drawPacket(x, y, color) {
@@ -379,107 +372,25 @@ class NetworkVisualizer {
     }
 
     // nslookupのアニメーション
-    animateNslookup() {
-        this.currentRoute = null;
+    async animateNslookup() {
+        const generation = this.generation;
+        this.setupRoute(null);
         const route = [this.nodes.pc, this.nodes.router1, this.nodes.isp, this.nodes.dns];
-        this.addPacket(route, '#9f7aea', 3);
-
-        // 応答パケット
-        setTimeout(() => {
-            const returnRoute = [this.nodes.dns, this.nodes.isp, this.nodes.router1, this.nodes.pc];
-            this.addPacket(returnRoute, '#68d391', 3);
-        }, 1000);
+        await this.animatePacketAlongRoute(route, '#9f7aea', 800);
+        if (generation !== this.generation) return;
+        await this.animatePacketAlongRoute([...route].reverse(), '#68d391', 800);
     }
 
-    // pingのアニメーション（実際の経路データを使用）
-    animatePing(routeData) {
-        if (routeData && routeData.length > 0) {
-            this.currentRoute = routeData;
-            this.drawStaticNetwork();
-
-            setTimeout(() => {
-                const nodes = this.dynamicNodes;
-                // ホップ数に応じて速度を調整
-                const speed = nodes.length > 5 ? 3.5 : 2.5;
-                const returnDelay = nodes.length > 5 ? nodes.length * 300 : nodes.length * 400;
-
-                this.addPacket(nodes, '#ff6b6b', speed);
-
-                // 応答パケット
-                setTimeout(() => {
-                    const returnRoute = [...nodes].reverse();
-                    this.addPacket(returnRoute, '#68d391', speed);
-                }, returnDelay);
-            }, 100);
-        } else {
-            // デフォルトの経路
-            this.currentRoute = null;
-            const route = [this.nodes.pc, this.nodes.router1, this.nodes.isp, this.nodes.router2, this.nodes.server];
-            this.addPacket(route, '#ff6b6b', 2.5);
-
-            setTimeout(() => {
-                const returnRoute = [this.nodes.server, this.nodes.router2, this.nodes.isp, this.nodes.router1, this.nodes.pc];
-                this.addPacket(returnRoute, '#68d391', 2.5);
-            }, 1500);
+    async animateTraceroute(routeData) {
+        const generation = this.generation;
+        for (let i = 0; i < routeData.length && generation === this.generation; i++) {
+            await this.animateTracerouteHop(i, routeData);
         }
     }
 
-    // tracerouteのアニメーション（実際の経路を段階的に表示）
-    animateTraceroute(routeData) {
-        if (!routeData || routeData.length === 0) {
-            this.currentRoute = null;
-            return;
-        }
-
-        this.currentRoute = routeData;
-        this.drawStaticNetwork();
-
-        const nodes = this.dynamicNodes;
-
-        // ホップ数に応じて速度を自動調整
-        const hopCount = nodes.length - 1;
-        let hopDelay, packetSpeed;
-
-        if (hopCount <= 3) {
-            // 少ないホップ: ゆっくり見せる
-            hopDelay = 1000;
-            packetSpeed = 2;
-        } else if (hopCount <= 5) {
-            // 中程度: バランス
-            hopDelay = 800;
-            packetSpeed = 2.5;
-        } else {
-            // 多いホップ: 速めに
-            hopDelay = 600;
-            packetSpeed = 3;
-        }
-
-        // ホップごとにアニメーション
-        for (let i = 0; i < nodes.length - 1; i++) {
-            setTimeout(() => {
-                const route = nodes.slice(0, i + 2);
-                this.addPacket(route, '#ffd666', packetSpeed);
-
-                // 応答パケット
-                setTimeout(() => {
-                    const returnRoute = [...route].reverse();
-                    this.addPacket(returnRoute, '#68d391', packetSpeed);
-                }, 250);
-            }, i * hopDelay);
-        }
-    }
-
-    // ipconfigのアニメーション
     animateIpconfig() {
-        this.currentRoute = null;
-        // PCからルーターへの情報取得
-        const route = [this.nodes.pc, this.nodes.router1];
-        this.addPacket(route, '#667eea', 4);
-
-        setTimeout(() => {
-            const returnRoute = [this.nodes.router1, this.nodes.pc];
-            this.addPacket(returnRoute, '#68d391', 4);
-        }, 500);
+        // ローカルの設定を読む操作なのでパケットは送らない。
+        this.setupRoute(null);
     }
 
     // ルート設定（動的ノード生成と描画）
@@ -497,16 +408,18 @@ class NetworkVisualizer {
 
     // 指定したノード列に沿ってパケットを移動させ、完了時に resolve する
     animatePacketAlongRoute(routeNodes, color = '#ffd666', durationMs = 500) {
-        if (!routeNodes || routeNodes.length < 2) return Promise.resolve();
+        if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !routeNodes || routeNodes.length < 2) return Promise.resolve();
 
         const segments = routeNodes.length - 1;
         const speed = Math.max(0.5, (segments * 1667) / Math.max(50, durationMs));
 
         return new Promise((resolve) => {
+            this.requestFrame();
             let resolved = false;
             const complete = () => {
                 if (!resolved) {
                     resolved = true;
+                    clearTimeout(fallback);
                     resolve();
                 }
             };
@@ -522,7 +435,7 @@ class NetworkVisualizer {
             });
 
             // フォールバック
-            setTimeout(complete, durationMs + 100);
+            const fallback = setTimeout(complete, durationMs + 100);
         });
     }
 
@@ -539,7 +452,9 @@ class NetworkVisualizer {
         const segments = Math.max(1, forwardRoute.length - 1);
         const durationMs = Math.min(NetworkVisualizer.MAX_ANIM_MS, segments * msPerSegment);
 
+        const generation = this.generation;
         await this.animatePacketAlongRoute(forwardRoute, '#ffd666', durationMs);
+        if (generation !== this.generation) return;
 
         // 復路パケット（hop N -> PC）: 非同期に飛ばす
         const returnRoute = [...forwardRoute].reverse();
@@ -561,7 +476,9 @@ class NetworkVisualizer {
         const segments = Math.max(1, nodes.length - 1);
         const halfDuration = Math.min(NetworkVisualizer.MAX_ANIM_MS, segments * msPerSegment);
         // 往路: PC -> サーバ
+        const generation = this.generation;
         await this.animatePacketAlongRoute(nodes, '#ff6b6b', halfDuration);
+        if (generation !== this.generation) return;
         // 復路: サーバ -> PC
         const returnRoute = [...nodes].reverse();
         await this.animatePacketAlongRoute(returnRoute, '#68d391', halfDuration);
@@ -569,6 +486,9 @@ class NetworkVisualizer {
 
     // すべてのパケットをクリア
     clearPackets() {
+        this.generation++;
+        for (const packet of this.packets) packet.onComplete?.();
         this.packets = [];
+        this.drawStaticNetwork();
     }
 }

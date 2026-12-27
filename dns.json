@@ -1,4 +1,6 @@
 {
+  "school.example": "192.0.2.1",
+  "library.example": "192.0.2.2",
   "google.com": "142.251.24.139",
   "github.com": "20.205.243.166",
   "example-school.ac.jp": "192.0.2.1",

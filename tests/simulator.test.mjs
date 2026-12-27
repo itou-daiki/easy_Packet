@@ -29,7 +29,7 @@ test('simulator: 未知のコマンドの挙動スナップショット', async 
   const res = await simulator.execute('unknowncmd');
   assert.equal(res.length, 3);
   assert.equal(res[0].type, 'error');
-  assert.match(res[0].text, /❌ 'unknowncmd' は認識されていません/);
+  assert.match(res[0].text, /'unknowncmd' は認識されていません/);
   assert.equal(res[1].type, 'info');
 });
 
@@ -159,3 +159,21 @@ test('Phase 3 (F-2, F-9): ipconfig が安全な教育用構成を出力し、外
   assert.doesNotMatch(texts, /実際のIPアドレス/);
 });
 
+
+test('端末で不正なIPv4アドレスや余分な引数を受理しない', async () => {
+  const sim = createSimulator();
+  for (const input of ['ping 999.0.0.1', 'route 192.0.2.999', 'tracert 192.0.2.01', 'ipconfig x', 'clear x', 'ping constructor']) {
+    const lines = await sim.execute(input);
+    assert.equal(lines.ok, false, input);
+    assert.equal(lines.some(line => line.hopData || line.pingStep || line.type === 'clear'), false);
+  }
+});
+
+test('教材データのサイト名は大文字小文字を区別せず、名前解決と経路の宛先が一致する', async () => {
+  const sim = createSimulator();
+  const lookup = await sim.execute('NSLOOKUP SCHOOL.EXAMPLE');
+  assert.equal(lookup.ok, true);
+  assert.match(lookup.at(-1).text, /192\.0\.2\.1$/);
+  const trace = await sim.execute('traceroute school.example');
+  assert.equal(trace.filter(line => line.hopData).at(-1).hopData.ip, '192.0.2.1');
+});

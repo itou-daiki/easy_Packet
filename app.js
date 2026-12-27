@@ -6,6 +6,7 @@ class EasyPacketApp {
         this.visualizer = new NetworkVisualizer('network-canvas');
         this.consoleOutput = document.getElementById('console-output');
         this.consoleInput = document.getElementById('console-input');
+        this.runBtn = document.getElementById('run-btn');
         this.abortBtn = document.getElementById('abort-btn');
         this.defaultPlaceholder = this.consoleInput ? this.consoleInput.placeholder : '';
         this.commandHistory = [];
@@ -21,8 +22,10 @@ class EasyPacketApp {
     }
 
     setupEventListeners() {
+        this.runBtn?.addEventListener('click', () => this.executeCommand());
         // コマンド入力
         this.consoleInput.addEventListener('keydown', (e) => {
+            if (e.isComposing || this.isExecuting) return;
             if (e.key === 'Enter' && !e.shiftKey) {
                 e.preventDefault();
                 if (!this.isExecuting) {
@@ -60,6 +63,9 @@ class EasyPacketApp {
                 if (this.isExecuting) return;
                 const cmd = button.getAttribute('data-cmd');
                 this.consoleInput.value = cmd;
+                if (window.matchMedia?.('(max-width: 760px)').matches) {
+                    document.querySelector('.visualization-area').scrollIntoView({ block: 'start' });
+                }
                 this.executeCommand();
             });
         });
@@ -82,14 +88,16 @@ class EasyPacketApp {
             observer.observe(canvasWrapper);
         }
         window.addEventListener('resize', debouncedResize);
+        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', debouncedResize);
     }
 
     setControlsLocked(locked) {
+        if (this.runBtn) this.runBtn.disabled = locked;
         if (this.consoleInput) {
             this.consoleInput.readOnly = locked;
             if (locked) {
                 this.consoleInput.setAttribute('aria-busy', 'true');
-                this.consoleInput.placeholder = '⏳ 実行中... (Escで中止)';
+                this.consoleInput.placeholder = '実行中... (Escで中止)';
             } else {
                 this.consoleInput.removeAttribute('aria-busy');
                 this.consoleInput.placeholder = this.defaultPlaceholder;
@@ -108,7 +116,7 @@ class EasyPacketApp {
     abortExecution() {
         if (!this.isExecuting || this.isAborted) return;
         this.isAborted = true;
-        this.printLine({ type: 'warning', text: '🛑 コマンドの実行を中止しました。' });
+        this.printLine({ type: 'warning', text: 'コマンドの実行を中止しました。' });
         this.scrollToBottom();
 
         // 進行中のsleepを即時解除
@@ -129,27 +137,21 @@ class EasyPacketApp {
     }
 
     printWelcome() {
-        const welcomeLines = [
-            { type: 'info', text: '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' },
-            { type: 'success', text: '   🌐 easyPacket - ネットワーク学習シミュレーター' },
-            { type: 'info', text: '━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━' },
-            { type: 'success', text: '' },
-            { type: 'info', text: 'コマンドを入力してネットワークの動きを学びましょう！' },
-            { type: 'info', text: '' },
-            { type: 'success', text: '💡 ヒント: 右側のボタンをクリックするか、' },
-            { type: 'success', text: '   コンソールに直接入力してください。' },
-            { type: 'success', text: '' },
-            { type: 'info', text: '📝 コマンド一覧を見るには「help」と入力してください。' },
-            { type: 'success', text: '' }
-        ];
-
-        welcomeLines.forEach(line => this.printLine(line));
+        this.printLine({ type: 'info', text: 'コマンドを選ぶか、入力して実行してください。' });
+        this.printLine({ type: 'success', text: '例　nslookup school.example' });
         this.scrollToBottom();
     }
 
     async executeCommand() {
         const commandLine = this.consoleInput.value.trim();
-        if (!commandLine) return;
+        if (this.isExecuting) return;
+        if (!commandLine) {
+            this.printLine({ type: 'warning', text: 'コマンドを入力してください。例　nslookup school.example' });
+            this.scrollToBottom();
+            return;
+        }
+
+        this.visualizer.resetDisplay();
 
         this.isExecuting = true;
         this.isAborted = false;
@@ -160,20 +162,21 @@ class EasyPacketApp {
 
         this.consoleInput.value = '';
         this.commandHistory.push(commandLine);
+        if (this.commandHistory.length > 100) this.commandHistory.shift();
         this.historyIndex = this.commandHistory.length;
 
         // コマンドの種類とドメインを取得
         const parts = commandLine.split(/\s+/);
         const cmd = parts[0].toLowerCase();
-        const domain = parts[1] || '';
+        const domain = (parts[1] || '').toLowerCase();
 
         let hasError = false;
         let routeData = null;
         let hopDataList = [];
 
         try {
-            // traceroute や ping の場合、既定経路データがあれば取得
-            if (this.simulator.routesData && this.simulator.routesData[domain]) {
+            // 登録されている教材の経路を利用する
+            if (Array.isArray(this.simulator.routesData?.[domain])) {
                 routeData = this.simulator.routesData[domain];
             }
 
@@ -228,6 +231,7 @@ class EasyPacketApp {
                     }
                 }
 
+                if (this.isAborted) break;
                 // コンソールに行を出力（即座に描画）
                 this.printLine(result);
                 this.scrollToBottom();
@@ -238,21 +242,14 @@ class EasyPacketApp {
                 }
             }
 
-            // 終了後のアニメーション処理 (失敗時は失敗アニメーション)
             if (!this.isAborted && hasError) {
-                // 失敗時は失敗アニメーション (PC -> ルータで赤色パケット消滅)
                 this.visualizer.executeAnimation({ type: cmd, failed: true });
-            } else if (!this.isAborted && !hasError) {
-                // 成功時の最終記録 (「🔄 アニメーション再生」ボタン用)
-                if (cmd === 'traceroute' || cmd === 'tracert' || cmd === 'route') {
-                    this.visualizer.lastCommand = { type: 'traceroute', route: routeData || hopDataList };
-                } else if (cmd === 'ping') {
-                    this.visualizer.lastCommand = { type: 'ping', route: routeData };
-                } else {
-                    this.visualizer.lastCommand = { type: cmd };
+            } else if (!this.isAborted) {
+                if (['traceroute', 'tracert', 'route'].includes(cmd) && hopDataList.length) {
+                    this.visualizer.enableReplay({ type: 'traceroute', route: routeData || hopDataList });
+                } else if (cmd === 'ping' || cmd === 'nslookup') {
+                    this.visualizer.enableReplay({ type: cmd, route: routeData });
                 }
-                const replayBtn = document.getElementById('replay-animation');
-                if (replayBtn) replayBtn.style.display = 'block';
             }
         } catch (error) {
             console.error('コマンド実行中にエラーが発生しました:', error);
@@ -262,7 +259,7 @@ class EasyPacketApp {
             this.setControlsLocked(false);
             this.scrollToBottom();
             if (this.consoleInput) {
-                this.consoleInput.focus();
+                this.consoleInput.focus({ preventScroll: true });
             }
         }
     }
@@ -272,12 +269,8 @@ class EasyPacketApp {
         line.className = `console-line ${result.type}`;
         line.textContent = result.text;
 
-        // TTLなどの専門用語にツールチップを追加
-        if (result.text && result.text.includes('ttl=')) {
-            line.innerHTML = result.text.replace(
-                /ttl=(\d+)/g,
-                '<span class="tooltip" title="Time To Live: パケットが通過できるルーターの最大数">ttl=$1</span>'
-            );
+        if (result.pingStep) {
+            line.title = 'TTLは、パケットが通過できる残りのホップ数を表します。';
         }
 
         this.consoleOutput.appendChild(line);

@@ -5,6 +5,8 @@
 
 const DEFAULT_DNS_DATA = {
   // C-1修正: google.com を 8.8.8.8 (DNSリゾルバ) から実在WebサーバIPに修正
+  "school.example": "192.0.2.1",
+  "library.example": "192.0.2.2",
   "google.com": "142.251.24.139",
   "github.com": "20.205.243.166",
   "example-school.ac.jp": "192.0.2.1",
@@ -18,6 +20,16 @@ const DEFAULT_DNS_DATA = {
 };
 
 const DEFAULT_ROUTES_DATA = {
+  "school.example": [
+    { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
+    { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
+    { "ip": "192.0.2.1", "name": "school.example", "time": 16 }
+  ],
+  "library.example": [
+    { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
+    { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
+    { "ip": "192.0.2.2", "name": "library.example", "time": 20 }
+  ],
   "google.com": [
     { "ip": "192.168.1.1", "name": "my-router.local", "time": 1 },
     { "ip": "10.0.0.1", "name": "provider-router-1.isp.net", "time": 15 },
@@ -81,6 +93,7 @@ const DEFAULT_ROUTING_TABLES = {
     "name": "provider-router-1.isp.net (10.0.0.1)",
     "ip": "10.0.0.1",
     "table": [
+      { "dest": "192.0.2.0/24", "dist": 1, "nextHop": "直接接続", "note": "教材サーバ網" },
       { "dest": "10.0.0.0/8", "dist": 0, "nextHop": "自身", "note": "ISP内部網" },
       { "dest": "192.168.1.0/24", "dist": 1, "nextHop": "192.168.1.1", "note": "加入者網" },
       { "dest": "203.0.113.0/24", "dist": 1, "nextHop": "203.0.113.5", "note": "国内IX網" },
