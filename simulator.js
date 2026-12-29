@@ -81,7 +81,7 @@ class CommandSimulator {
         yield { type: 'command', text: `$ nslookup ${domain}` };
         const lesson = domain.endsWith('.example');
         yield { type: 'info', text: lesson ? 'サーバー:  dns.example' : 'サーバー:  dns.google' };
-        yield { type: 'info', text: lesson ? 'Address:  192.0.2.53' : 'Address:  8.8.8.8' };
+        yield { type: 'info', text: lesson ? 'Address:  192.0.2.53' : 'Address:  8.8.8.8', addressRole: '問い合わせ先のDNS' };
         yield { type: 'success', text: '' };
 
         await this.sleep(200);
@@ -96,7 +96,7 @@ class CommandSimulator {
         }
 
         yield { type: 'success', text: `名前:    ${domain}` };
-        yield { type: 'success', text: `Address: ${ip}` };
+        yield { type: 'success', text: `Address: ${ip}`, addressRole: '調べた相手' };
     }
 
     // ping コマンド (AsyncGenerator)

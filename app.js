@@ -10,6 +10,8 @@ class EasyPacketApp {
         this.abortBtn = document.getElementById('abort-btn');
         this.defaultPlaceholder = this.consoleInput ? this.consoleInput.placeholder : '';
         this.commandHistory = [];
+        this.historyDraft = '';
+        this.clearedLines = [];
         this.historyIndex = -1;
         this.isExecuting = false;
         this.isAborted = false;
@@ -23,6 +25,16 @@ class EasyPacketApp {
 
     setupEventListeners() {
         this.saveLog = document.getElementById('save-log');
+        this.restoreLog = document.getElementById('restore-log');
+        this.restoreLog?.addEventListener('click', () => {
+            if (this.isExecuting || !this.clearedLines.length) return;
+            this.consoleOutput.prepend(...this.clearedLines);
+            this.clearedLines = [];
+            this.updateRestore();
+            this.saveLog.disabled = false;
+            this.scrollToBottom();
+            this.consoleOutput.focus();
+        });
         this.saveLog?.addEventListener('click', () => {
             const body = Array.from(this.consoleOutput.children, line => line.textContent).join('\n');
             const link = document.createElement('a');
@@ -74,11 +86,10 @@ class EasyPacketApp {
             button.addEventListener('click', () => {
                 if (this.isExecuting) return;
                 const cmd = button.getAttribute('data-cmd');
-                this.consoleInput.value = cmd;
                 if (window.matchMedia?.('(max-width: 760px)').matches) {
                     document.querySelector('.visualization-area').scrollIntoView({ block: 'start' });
                 }
-                this.executeCommand();
+                this.executeCommand(cmd);
             });
         });
 
@@ -104,6 +115,7 @@ class EasyPacketApp {
     }
 
     setControlsLocked(locked) {
+        if (this.restoreLog) this.restoreLog.disabled = locked;
         if (this.runBtn) this.runBtn.disabled = locked;
         if (this.consoleInput) {
             this.consoleInput.readOnly = locked;
@@ -154,8 +166,8 @@ class EasyPacketApp {
         this.scrollToBottom();
     }
 
-    async executeCommand() {
-        const commandLine = this.consoleInput.value.trim();
+    async executeCommand(preset) {
+        const commandLine = (preset ?? this.consoleInput.value).trim();
         if (this.isExecuting) return;
         if (!commandLine) {
             this.printLine({ type: 'warning', text: 'コマンドを入力してください。例　nslookup school.example' });
@@ -173,7 +185,7 @@ class EasyPacketApp {
         }
         this.setControlsLocked(true);
 
-        this.consoleInput.value = '';
+        if (!preset) this.consoleInput.value = '';
         this.commandHistory.push(commandLine);
         if (this.commandHistory.length > 100) this.commandHistory.shift();
         this.historyIndex = this.commandHistory.length;
@@ -282,6 +294,12 @@ class EasyPacketApp {
         const line = document.createElement('div');
         line.className = `console-line ${result.type}`;
         line.textContent = result.text;
+        if (result.addressRole) {
+            const role = document.createElement('span');
+            role.className = 'address-role';
+            role.textContent = result.addressRole;
+            line.append('  ', role);
+        }
 
         if (result.pingStep) {
             line.title = 'TTLは、パケットが通過できる残りのホップ数を表します。';
@@ -293,6 +311,10 @@ class EasyPacketApp {
         while (this.consoleOutput.children.length > 500) {
             this.consoleOutput.removeChild(this.consoleOutput.firstChild);
         }
+        if (this.clearedLines.length + this.consoleOutput.children.length > 500) {
+            this.clearedLines.shift();
+            this.updateRestore();
+        }
     }
 
     scrollToBottom() {
@@ -300,20 +322,31 @@ class EasyPacketApp {
     }
 
     clearConsole() {
+        if (this.consoleOutput.childElementCount) {
+            this.clearedLines = Array.from(this.consoleOutput.children);
+            this.updateRestore();
+        }
         this.consoleOutput.textContent = '';
         this.visualizer.clearPackets();
+    }
+
+    updateRestore() {
+        const count = this.clearedLines.length;
+        this.restoreLog.hidden = !count;
+        this.restoreLog.textContent = `消した記録を戻す（${count}行）`;
     }
 
     navigateHistory(direction) {
         if (this.commandHistory.length === 0) return;
 
+        if (this.historyIndex === this.commandHistory.length) this.historyDraft = this.consoleInput.value;
         this.historyIndex += direction;
 
         if (this.historyIndex < 0) {
             this.historyIndex = 0;
         } else if (this.historyIndex >= this.commandHistory.length) {
             this.historyIndex = this.commandHistory.length;
-            this.consoleInput.value = '';
+            this.consoleInput.value = this.historyDraft;
             return;
         }
 

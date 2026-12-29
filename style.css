@@ -102,10 +102,10 @@ canvas { display: block; max-width: 100%; }
     background: #102238;
     color: #f6f9fd;
     border-radius: 5px;
-    height: 210px;
+    height: 240px;
     overflow: auto;
     overscroll-behavior: contain;
-    font: .9rem/1.6 var(--mono);
+    font: 1rem/1.55 var(--mono);
 }
 .console-line { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 1em; }
 .console-line.command { color: #91dcff; font-weight: 700; }
@@ -113,6 +113,30 @@ canvas { display: block; max-width: 100%; }
 .console-line.error { color: #ffbcbc; }
 .console-line.warning { color: #ffda85; }
 .console-line.success { color: #a9efce; }
+.address-role {
+    display: inline-block;
+    border-left: 2px solid currentColor;
+    padding-left: .5em;
+    font: 700 .88em/1.5 "BIZ UDPGothic", "Hiragino Sans", sans-serif;
+}
+#restore-log, #save-log {
+    padding: .45rem .75rem;
+    min-height: 40px;
+    color: var(--deep);
+    font-size: .9rem;
+}
+#restore-log { margin: 0 0 .75rem; background: var(--hover); border-color: var(--deep); }
+.console-record { position: relative; }
+#console-output:empty + #restore-log {
+    position: absolute;
+    inset: 50% auto auto 50%;
+    transform: translate(-50%, -50%);
+    width: max-content;
+    max-width: 95%;
+    background: #193654;
+    color: #cbeaff;
+    border-color: #91dcff;
+}
 .console-input-wrapper { display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: .7rem; }
 .console-input-wrapper label { font-weight: 700; font-size: .9rem; }
 #console-input { resize: vertical; min-height: 46px; padding: .65rem .8rem; border: 1px solid #849bb4; background: var(--surface); border-radius: 5px; font-size: 1rem; line-height: 1.5; }
@@ -165,7 +189,7 @@ dd { margin: .1rem 0 .7rem; }
     .diagram-header h2, .console-header h2 { font-size: 1rem; }
     .diagram-header button, .console-header button { padding-inline: .5rem; font-size: .75rem; }
     .console-wrapper { margin-top: .7rem; }
-    #console-output { font-size: .8rem; height: 180px; padding: .8rem; }
+    #console-output { font-size: .875rem; height: 205px; padding: .8rem; }
     #run-btn { padding-inline: 1rem; }
     .notes { grid-template-columns: 1fr; gap: 0; }
     .header p, .keys { font-size: .75rem; }

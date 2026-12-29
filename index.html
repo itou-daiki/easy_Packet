@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261227">
+    <link rel="stylesheet" href="style.css?v=20261229">
 </head>
 <body>
     <header class="header">
@@ -54,7 +54,10 @@
                     <button id="abort-btn" style="display: none;">中止 (Esc)</button>
                     <button class="cmd-btn clear" data-cmd="clear">表示を消す</button>
                 </div>
-                <div id="console-output" role="log" aria-label="実行結果" tabindex="0"></div>
+                <div class="console-record">
+                    <div id="console-output" role="log" aria-label="実行結果" tabindex="0"></div>
+                    <button id="restore-log" type="button" hidden>消した記録を戻す</button>
+                </div>
                 <div class="console-input-wrapper">
                     <label for="console-input">コマンド入力</label>
                     <textarea id="console-input" rows="1" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="例　ping school.example"></textarea>
@@ -92,9 +95,9 @@
         </details>
     </section>
 
-    <script src="data.js?v=20261227"></script>
-    <script src="simulator.js?v=20261227"></script>
-    <script src="visualizer.js?v=20261227"></script>
-    <script src="app.js?v=20261227"></script>
+    <script src="data.js?v=20261229"></script>
+    <script src="simulator.js?v=20261229"></script>
+    <script src="visualizer.js?v=20261229"></script>
+    <script src="app.js?v=20261229"></script>
 </body>
 </html>
