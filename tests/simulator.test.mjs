@@ -252,3 +252,47 @@ test('途中で中止した ping は比較用の記録を残さず、次は4回�
     assert.equal(next.at(-1).pingRecord.times.length, 4);
   }
 });
+
+test('応答した回だけで平均と最短・最長を求め、応答率は送信した全回数で求める', () => {
+  const sim = createSimulator();
+  for (const times of [
+    ['12.5', null, '21.5', '17.0'],
+    ['0.0', '5.0', null, null],
+    [null, null, '9.0', null],
+    [null, null, null, null]
+  ]) {
+    const expected = {
+      3: ['17.0', '9.0', 75, '12.5', '21.5'],
+      2: ['2.5', '5.0', 50, '0.0', '5.0'],
+      1: ['9.0', null, 25, '9.0', '9.0'],
+      0: [null, null, 0, null, null]
+    }[times.filter(t => t !== null).length];
+    for (let i = 0; i < times.length; i++) {
+      const r = sim.summarizePing(times);
+      assert.deepEqual([r.average, r.range, r.responseRate,
+        times[r.fastest] ?? null, times[r.slowest] ?? null], expected);
+      assert.equal(r.received, expected[2] / 25);
+      times.push(times.shift());
+    }
+  }
+});
+
+test('公園は名前でもIPでも同じ例を順に試せる。中止しても次の例に進まない', async () => {
+  const sim = createSimulator();
+  const first = (await sim.execute('ping park.example')).at(-1).pingRecord;
+  assert.equal(first.ip, '192.0.2.3');
+  assert.equal(first.responseRate, 75);
+  assert.equal(first.times[2], null);
+  for await (const result of sim.execute('ping 192.0.2.3')) {
+    if (result.pingStep?.seq === 1) sim.abort();
+    assert.equal(result.pingRecord, undefined);
+  }
+  for (const [target, count] of [['192.0.2.3', 2], ['park.example', 1], ['park.example', 3]]) {
+    const lines = await sim.execute('ping ' + target);
+    const record = lines.at(-1).pingRecord;
+    assert.equal(record.received, count);
+    assert.equal(lines.filter(r => r.pingStep?.time === null).length, 4 - count);
+    assert.equal(lines.filter(r => r.text.includes('time=')).length, count);
+    assert.equal(lines.ok, true);
+  }
+});

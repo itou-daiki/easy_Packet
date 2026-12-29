@@ -29,20 +29,21 @@ class EasyPacketApp {
         this.restoreLog = document.getElementById('restore-log');
         this.restoreLog?.addEventListener('click', () => {
             if (this.isExecuting || !this.clearedLines.length) return;
+            // 消去後に別の宛先を調べていれば、その比較を優先する。
+            const ip = this.consoleOutput.childElementCount ? this.readings?.selectedIp : this.clearedIp;
             this.consoleOutput.prepend(...this.clearedLines);
             this.clearedLines = [];
             this.updateRestore();
             this.saveLog.disabled = false;
-            this.readings?.compare();
+            this.readings?.compare(ip);
             this.scrollToBottom();
             this.consoleOutput.focus();
         });
         this.saveLog?.addEventListener('click', () => {
-            const body = Array.from(this.consoleOutput.children, line => line.textContent).join('\n');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(new Blob([
                 'easyPacket　教材内の模擬データ（実測なし・表示中の直近500行まで）\n\n',
-                body, this.readings?.exportComparison() || '', '\n\n応答がなかったとき、名前の解決と宛先への通信のどこまで確かめられましたか？'
+                this.readings.exportLog(), '\n\n応答がなかったとき、名前の解決と宛先への通信のどこまで確かめられましたか？'
             ], {type: 'text/plain;charset=utf-8'}));
             link.download = '通信実習.txt';
             link.click();
@@ -149,9 +150,6 @@ class EasyPacketApp {
     abortExecution() {
         if (!this.isExecuting || this.isAborted) return;
         this.isAborted = true;
-        this.printLine({ type: 'warning', text: 'コマンドの実行を中止しました。' });
-        this.scrollToBottom();
-
         // 進行中のsleepを即時解除
         if (this.simulator && typeof this.simulator.abort === 'function') {
             this.simulator.abort();
@@ -203,6 +201,7 @@ class EasyPacketApp {
         const parts = commandLine.split(/\s+/);
         const cmd = parts[0].toLowerCase();
         const domain = (parts[1] || '').toLowerCase();
+        const previousIp = this.readings?.selectedIp;
 
         this.readings?.show({
             nslookup: '名前解決　DNSにIPアドレスを問い合わせています。',
@@ -215,6 +214,8 @@ class EasyPacketApp {
         let routeData = null;
         const replies = [];
         let pingRecord;
+        let pingIp;
+        const finishedSteps = [];
         let resolvedIp;
 
         try {
@@ -223,7 +224,7 @@ class EasyPacketApp {
                 if (this.isAborted) break;
 
                 if (result.type === 'clear') {
-                    this.clearConsole();
+                    this.clearConsole(previousIp);
                     continue;
                 }
 
@@ -235,6 +236,7 @@ class EasyPacketApp {
 
                 const header = result.tracerouteHeader || result.pingHeader;
                 if (header) {
+                    pingIp = result.pingHeader?.ip;
                     routeData = header.routes;
                     this.visualizer.setupRoute(routeData);
                 }
@@ -255,6 +257,7 @@ class EasyPacketApp {
                 if (this.isAborted) break;
                 // コンソールに行を出力（即座に描画）
                 this.printLine(result);
+                if (result.pingStep) finishedSteps.push(result.pingStep);
                 this.scrollToBottom();
 
                 // コマンド行以外は、スムーズな描画と中断検知のために極短い遅延を挟む
@@ -279,11 +282,15 @@ class EasyPacketApp {
                 } else if (pingRecord) {
                     this.visualizer.enableReplay({ type: cmd, route: routeData, times: pingRecord.times });
                     const target = domain === pingRecord.ip ? 'IPアドレスを直接指定' : domain;
-                    const message = pingRecord.average === null
-                        ? `${target}　${domain === pingRecord.ip ? '指定したIPから返事が届きません。' : '名前解決は成功しました。'}`
-                        : `${target}　time は送信から応答までの往復時間です。`;
+                    const { received, times } = pingRecord;
+                    let message = `${target}　time は送信から応答までの往復時間です。`;
+                    if (!received) {
+                        message = `${target}　${domain === pingRecord.ip ? '指定したIPから返事が届きません。' : '名前解決は成功しました。'}`;
+                    } else if (received < times.length) {
+                        message = `${target}　${times.length}回中${received}回が応答。平均は${received}回分。`;
+                    }
                     this.readings?.show(message, domain, cmd);
-                    this.readings?.compare();
+                    this.readings?.compare(pingRecord.ip);
                 } else if (resolvedIp) {
                     this.visualizer.enableReplay({ type: cmd });
                     this.readings?.show(`名前解決　${domain} → ${resolvedIp}。DNSからの回答です。相手の応答は ping で確かめます。`, domain, cmd);
@@ -295,13 +302,19 @@ class EasyPacketApp {
             console.error('コマンド実行中にエラーが発生しました:', error);
             this.printLine({ type: 'error', text: `予期せぬエラーが発生しました: ${error.message || error}` });
         } finally {
-            if (this.isAborted) {
-                this.readings?.show('中止しました。途中の結果は比較に含めません。');
-                this.readings?.compare();
-            }
             this.isExecuting = false;
-            if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.setControlsLocked(false);
+            if (this.isAborted) {
+                const count = finishedSteps.length;
+                const received = finishedSteps.filter(step => step.time !== null).length;
+                const message = pingIp
+                    ? `${domain} を中止。全4回のうち結果が出たのは${count}回（応答${received}回、時間切れ${count - received}回）。中止分は集計しません。`
+                    : 'コマンドの実行を中止しました。';
+                this.printLine({ type: 'warning', text: message });
+                this.readings?.show(message);
+                if (pingIp) this.readings?.compare(pingIp);
+            }
+            if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.scrollToBottom();
             if (this.consoleInput && (!preset || !window.matchMedia?.('(pointer: coarse)').matches)) {
                 this.consoleInput.focus({ preventScroll: true });
@@ -341,9 +354,10 @@ class EasyPacketApp {
         this.consoleOutput.scrollTop = this.consoleOutput.scrollHeight;
     }
 
-    clearConsole() {
+    clearConsole(previousIp) {
         if (this.consoleOutput.childElementCount) {
             this.clearedLines = Array.from(this.consoleOutput.children);
+            this.clearedIp = previousIp;
             this.updateRestore();
         }
         this.consoleOutput.textContent = '';

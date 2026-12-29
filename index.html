@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261229b">
+    <link rel="stylesheet" href="style.css?v=20261230">
 </head>
 <body>
     <header class="header">
@@ -32,6 +32,7 @@
                 <h3>宛先を変えて試す</h3>
                 <p>名前は分かった？　返事は届いた？</p>
                 <button class="cmd-btn" data-cmd="ping library.example">図書館の応答を確認する<code>ping library.example</code></button>
+                <button class="cmd-btn" data-cmd="ping park.example">公園の応答を確認する<code>ping park.example</code></button>
                 <button class="cmd-btn" data-cmd="ping quiet.example">応答がない相手<code>ping quiet.example</code></button>
                 <button class="cmd-btn" data-cmd="ping missing.example">教材にない名前<code>ping missing.example</code></button>
             </div>
@@ -55,7 +56,7 @@
                     <h3 id="comparison-heading"></h3>
                     <table aria-labelledby="comparison-heading">
                         <thead>
-                            <tr><th scope="col">ping</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th><th scope="col">4回目</th><th scope="col">平均</th></tr>
+                            <tr><th scope="col">ping</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th><th scope="col">4回目</th><th scope="col">平均</th><th scope="col">応答</th></tr>
                         </thead>
                         <tbody></tbody>
                     </table>
@@ -121,10 +122,10 @@
 
     <footer>Created by Dit-Lab,(Daiki ITO)</footer>
 
-    <script src="data.js?v=20261229b"></script>
-    <script src="simulator.js?v=20261229b"></script>
-    <script src="visualizer.js?v=20261229b"></script>
-    <script src="observations.js?v=20261229b"></script>
-    <script src="app.js?v=20261229b"></script>
+    <script src="data.js?v=20261230"></script>
+    <script src="simulator.js?v=20261230"></script>
+    <script src="visualizer.js?v=20261230"></script>
+    <script src="observations.js?v=20261230"></script>
+    <script src="app.js?v=20261230"></script>
 </body>
 </html>

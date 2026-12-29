@@ -7,6 +7,7 @@ const DEFAULT_DNS_DATA = {
   // C-1修正: google.com を 8.8.8.8 (DNSリゾルバ) から実在WebサーバIPに修正
   "school.example": "192.0.2.1",
   "library.example": "192.0.2.2",
+  "park.example": "192.0.2.3",
   "google.com": "142.251.24.139",
   "github.com": "20.205.243.166",
   "example-school.ac.jp": "192.0.2.1",
@@ -30,6 +31,11 @@ const DEFAULT_ROUTES_DATA = {
     { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
     { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
     { "ip": "192.0.2.2", "name": "library.example", "time": 20 }
+  ],
+  "park.example": [
+    { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
+    { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
+    { "ip": "192.0.2.3", "name": "park.example", "time": 20 }
   ],
   "quiet.example": [
     { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },

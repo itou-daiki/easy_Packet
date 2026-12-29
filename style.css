@@ -109,7 +109,10 @@ canvas { display: block; max-width: 100%; }
 #comparison thead { border-top: 2px solid var(--blue); color: var(--muted); font-size: .88em; }
 #comparison td { font: 1.08em/1.55 var(--mono); }
 #comparison tbody tr:last-child { background: var(--tint); }
-#comparison tr > :last-child { font-weight: 700; color: var(--deep); }
+#comparison tr > :nth-last-child(-n + 2) { font-weight: 700; color: var(--deep); }
+#comparison small { display: block; font: 600 .8rem/1.4 "Hiragino Sans", sans-serif; }
+#comparison td.no-time { color: var(--muted); font: 500 .84rem/1.3 "Hiragino Sans", sans-serif; }
+#difference { white-space: pre-line; }
 #explain summary { padding: .45rem 0; outline-offset: 0; }
 #explain p { padding-bottom: .5rem; }
 .follow-ups { display: flex; gap: .4rem; flex-wrap: wrap; }
@@ -215,9 +218,11 @@ dd { margin: .1rem 0 .7rem; }
     .diagram-header { display: grid; grid-template-columns: 1fr auto; row-gap: 0; }
     .diagram-header .simulation-label { grid-column: 1; }
     .diagram-header .replay-btn { grid-column: 2; grid-row: 1 / 3; min-width: 8.75rem; justify-content: center; }
-    #difference { white-space: pre-line; }
     .observations { font-size: .875rem; }
     #comparison h3 { font-size: .94rem; }
+    #comparison table { table-layout: fixed; }
+    #comparison td { font-size: 1em; }
+    #comparison td.no-time { font-size: .78rem; text-wrap: balance; }
     .follow-ups button { padding-inline: .45rem; font-size: .8rem; }
     .console-wrapper { margin-top: .7rem; }
     #console-output { font-size: .875rem; height: 205px; padding: .8rem; }

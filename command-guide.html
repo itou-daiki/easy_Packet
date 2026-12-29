@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
-    <link rel="stylesheet" href="style.css?v=20261229b">
+    <link rel="stylesheet" href="style.css?v=20261230">
 </head>
 <body class="guide">
     <header class="header">
@@ -96,8 +96,10 @@
 
             <div class="example">
                 <h4>返事がないとき、どこまで進んだ？</h4>
+                <div class="syntax">ping park.example</div>
+                <p>平均に使うのは応答があった回の往復時間だけです。応答の割合は、応答があった回数を送信した回数で割って求めます。途中で中止した分は集計しません。</p>
                 <div class="syntax">ping quiet.example</div>
-                <p>名前解決は成功し、192.0.2.99 に4回送信しました。時間内に応答がないので、表の「―」は時間が分からないことを表します。相手が停止しているとは限りません。</p>
+                <p>名前解決は成功し、192.0.2.99 に4回送信しました。応答は0回で、往復時間の平均は求められません。相手が停止しているとは限りません。</p>
                 <div class="syntax">ping missing.example</div>
                 <p>教材に登録のない名前なので名前解決に失敗します。相手にはまだ送信していません。名前を school.example に直して試しましょう。</p>
             </div>

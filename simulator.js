@@ -5,6 +5,7 @@ class CommandSimulator {
         this.dnsData = typeof DEFAULT_DNS_DATA !== 'undefined' ? Object.assign({}, DEFAULT_DNS_DATA) : {};
         this.routesData = typeof DEFAULT_ROUTES_DATA !== 'undefined' ? Object.assign({}, DEFAULT_ROUTES_DATA) : {};
         this.routingTables = typeof DEFAULT_ROUTING_TABLES !== 'undefined' ? Object.assign({}, DEFAULT_ROUTING_TABLES) : {};
+        this.parkRun = 0;
         this.isAborted = false;
         this.currentSleepResolve = null;
         this.loadData();
@@ -121,6 +122,25 @@ class CommandSimulator {
         ];
     }
 
+    // ログの値を 0.1 ms 単位で集計。応答なしと 0 ms を区別し、元の送信順を保つ。
+    summarizePing(times) {
+        const ticks = times.map(t => t === null ? null : Math.round(Number(t) * 10));
+        const replies = ticks.filter(t => t !== null);
+        const received = replies.length;
+        if (!received) {
+            return { received, responseRate: 0, average: null, range: null, fastest: null, slowest: null };
+        }
+        const min = Math.min(...replies);
+        const max = Math.max(...replies);
+        const mean = Math.round(replies.reduce((a, b) => a + b, 0) / received);
+        return {
+            received, responseRate: received / times.length * 100,
+            average: (mean / 10).toFixed(1),
+            range: received > 1 ? ((max - min) / 10).toFixed(1) : null,
+            fastest: ticks.indexOf(min), slowest: ticks.indexOf(max)
+        };
+    }
+
     // ping コマンド (AsyncGenerator)
     async *ping(domain) {
         if (!domain) {
@@ -151,7 +171,10 @@ class CommandSimulator {
         }
 
         const routes = this.routeFor(domain, ip);
-        const silent = ip === '192.0.2.99';
+        // 公園では完了するたびに応答数を変える。配列の値は時間切れになる icmp_seq。
+        const patterns = [[2], [0, 3], [0, 1, 3]];
+        const park = ip === '192.0.2.3';
+        const timeouts = park ? patterns[this.parkRun] : [];
         yield {
             type: 'info',
             text: `PING ${domain} (${ip}): 56 data bytes`,
@@ -160,12 +183,11 @@ class CommandSimulator {
 
         const times = [];
         const baseTime = domain === 'example-school.ac.jp' ? 5 : 15;
-        // この教材では 192.0.2.99 からは時間内に返事が届かない。
         for (let i = 0; i < 4; i++) {
             await this.sleep(i === 0 ? 400 : 700);
             if (this.isAborted) return;
 
-            if (silent) {
+            if (ip === '192.0.2.99' || timeouts.includes(i)) {
                 times.push(null);
                 yield {
                     type: 'warning',
@@ -187,16 +209,12 @@ class CommandSimulator {
         }
 
         if (this.isAborted) return;
-        // コンソールに表示した値を 0.1 ms 単位で集計し、応答なしを 0 ms と混ぜない。
-        const replies = times.filter(t => t !== null).map(t => Math.round(Number(t) * 10));
-        const count = replies.length;
-        const mean = count && Math.round(replies.reduce((a, b) => a + b, 0) / count);
-        const average = count ? (mean / 10).toFixed(1) : null;
-        const range = count ? ((Math.max(...replies) - Math.min(...replies)) / 10).toFixed(1) : null;
+        if (park) this.parkRun = (this.parkRun + 1) % patterns.length;
+        const summary = this.summarizePing(times);
         yield {
-            type: count ? 'success' : 'warning',
-            text: `4 packets transmitted, ${count} packets received, ${(4 - count) * 25}% packet loss`,
-            pingRecord: { domain, ip, times, average, range }
+            type: summary.received ? 'success' : 'warning',
+            text: `${times.length} packets transmitted, ${summary.received} packets received, ${100 - summary.responseRate}% packet loss`,
+            pingRecord: { domain, ip, times, ...summary }
         };
     }
 
