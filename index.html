@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261229">
+    <link rel="stylesheet" href="style.css?v=20261229b">
 </head>
 <body>
     <header class="header">
@@ -19,7 +19,7 @@
     <main class="container">
         <section class="commands-area" aria-labelledby="commands">
             <h2 id="commands">コマンドを試す</h2>
-            <p>ボタンを押すと、教材内で実行します。実際の通信は行いません。</p>
+            <p>まず名前からIPアドレスを調べ、同じ宛先で応答時間を比べましょう。</p>
             <div class="command-buttons">
                 <button class="cmd-btn" data-cmd="nslookup school.example">名前からIPアドレスを調べる<code>nslookup school.example</code></button>
                 <button class="cmd-btn" data-cmd="ping school.example">応答時間を比べる<code>ping school.example</code></button>
@@ -29,28 +29,53 @@
                 <button class="cmd-btn" data-cmd="route school.example">転送先の選び方を見る<code>route school.example</code></button>
             </div>
             <div class="exercise">
-                <h3>別の宛先で試す</h3>
-                <p><code>library.example</code> に変えると、IPアドレスと経路のどこが変わりますか。</p>
+                <h3>宛先を変えて試す</h3>
+                <p>名前は分かった？　返事は届いた？</p>
                 <button class="cmd-btn" data-cmd="ping library.example">図書館の応答を確認する<code>ping library.example</code></button>
+                <button class="cmd-btn" data-cmd="ping quiet.example">応答がない相手<code>ping quiet.example</code></button>
+                <button class="cmd-btn" data-cmd="ping missing.example">教材にない名前<code>ping missing.example</code></button>
             </div>
         </section>
 
         <section class="visualization-area" aria-label="シミュレーション">
             <div class="network-diagram">
                 <div class="diagram-header">
-                    <h2>ネットワーク模式図</h2>
+                    <h2>通信の模式図</h2>
+                    <span class="simulation-label">模擬データ・実測なし</span>
                 </div>
                 <div class="canvas-wrapper">
                     <canvas id="network-canvas" width="800" height="250" aria-label="PCからルーターとISPを経てDNSまたはサーバーに至る経路"></canvas>
                 </div>
-                <div class="diagram-legend">
-                    <span>PC</span><span>ルーター</span><span>ISP</span><span>DNS</span><span>目的地</span>
+                <p class="diagram-note">図は教材で設定した経路です。再生の速さは往復時間を表しません。</p>
+            </div>
+
+            <div class="observations">
+                <p id="reading" role="status"></p>
+                <section id="comparison" aria-labelledby="comparison-heading" hidden>
+                    <h3 id="comparison-heading"></h3>
+                    <table aria-labelledby="comparison-heading">
+                        <thead>
+                            <tr><th scope="col">ping</th><th scope="col">1回目</th><th scope="col">2回目</th><th scope="col">3回目</th><th scope="col">4回目</th><th scope="col">平均</th></tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <p id="difference" aria-live="polite"></p>
+                    <details id="explain">
+                        <summary>この結果から何が言える？</summary>
+                        <p></p>
+                    </details>
+                </section>
+                <div class="follow-ups">
+                    <button id="retry-ping" type="button" data-next="ping school.example" hidden>school.example で試す</button>
+                    <button id="same-ping" type="button" hidden></button>
+                    <button id="same-trace" type="button" hidden>経路をたどる</button>
+                    <button id="same-dns" type="button" hidden>名前解決を確認</button>
                 </div>
             </div>
 
             <div class="console-wrapper">
                 <div class="console-header">
-                    <h2>コンソール</h2>
+                    <h2>コンソール<span>模擬記録</span></h2>
                     <button id="abort-btn" style="display: none;">中止 (Esc)</button>
                     <button class="cmd-btn clear" data-cmd="clear">表示を消す</button>
                 </div>
@@ -67,15 +92,14 @@
             </div>
         </section>
     </main>
-    <footer style="padding:12px 6px;text-align:center;font-size:12px;line-height:1.5">Created by Dit-Lab,(Daiki ITO)</footer>
 
     <section class="notes">
         <details>
             <summary>結果を読むためのヒント</summary>
             <ol>
                 <li>nslookup の最初の Address は問い合わせ先のDNSサーバーです。最後の Address が、調べた名前に対応するIPアドレスです。</li>
-                <li>ping の time は応答までの往復時間です。同じ宛先で4回の値を比べてみましょう。</li>
-                <li>traceroute の各行の先頭は、PCから数えたホップ番号です。模式図の番号と照らし合わせてください。</li>
+                <li>ping の time は、送信してから返事が届くまでの往復時間です。1 ms は千分の1秒です。図の再生にかかる時間とは異なります。</li>
+                <li>traceroute の行頭は図のホップ番号です。各行の時間はPCとその機器との往復時間なので、合計しません。</li>
                 <li>ipconfig で表示されるデフォルトゲートウェイは、別のネットワークへ向かうときの出口です。</li>
                 <li>route の「次ホップ」は次の転送先です。宛先を付けると、機器ごとの転送判断も確認できます。</li>
             </ol>
@@ -95,9 +119,12 @@
         </details>
     </section>
 
-    <script src="data.js?v=20261229"></script>
-    <script src="simulator.js?v=20261229"></script>
-    <script src="visualizer.js?v=20261229"></script>
-    <script src="app.js?v=20261229"></script>
+    <footer>Created by Dit-Lab,(Daiki ITO)</footer>
+
+    <script src="data.js?v=20261229b"></script>
+    <script src="simulator.js?v=20261229b"></script>
+    <script src="visualizer.js?v=20261229b"></script>
+    <script src="observations.js?v=20261229b"></script>
+    <script src="app.js?v=20261229b"></script>
 </body>
 </html>

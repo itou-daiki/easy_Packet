@@ -9,6 +9,11 @@
     { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
     { "ip": "192.0.2.2", "name": "library.example", "time": 20 }
   ],
+  "quiet.example": [
+    { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
+    { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
+    { "ip": "192.0.2.99", "name": "quiet.example", "time": 20 }
+  ],
   "google.com": [
     { "ip": "192.168.1.1", "name": "my-router.local", "time": 1 },
     { "ip": "10.0.0.1", "name": "provider-router-1.isp.net", "time": 15 },

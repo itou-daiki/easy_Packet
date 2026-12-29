@@ -10,7 +10,8 @@ const DEFAULT_DNS_DATA = {
   "google.com": "142.251.24.139",
   "github.com": "20.205.243.166",
   "example-school.ac.jp": "192.0.2.1",
-  "broken-server.com": "TIMEOUT",
+  "quiet.example": "192.0.2.99",
+  "broken-server.com": "192.0.2.99",
   "yahoo.co.jp": "182.22.59.229",
   "microsoft.com": "20.112.52.29",
   "amazon.com": "54.239.28.85",
@@ -29,6 +30,11 @@ const DEFAULT_ROUTES_DATA = {
     { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
     { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
     { "ip": "192.0.2.2", "name": "library.example", "time": 20 }
+  ],
+  "quiet.example": [
+    { "ip": "192.168.1.1", "name": "home-router.example", "time": 1 },
+    { "ip": "10.0.0.1", "name": "isp.example", "time": 9 },
+    { "ip": "192.0.2.99", "name": "quiet.example", "time": 20 }
   ],
   "google.com": [
     { "ip": "192.168.1.1", "name": "my-router.local", "time": 1 },

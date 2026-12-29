@@ -60,6 +60,13 @@ class CommandSimulator {
         });
     }
 
+    lookup(domain) {
+        if (!Object.hasOwn(this.dnsData, domain)) return undefined;
+        const ip = this.dnsData[domain];
+        // 旧教材で TIMEOUT と記録していた相手にも問い合わせ先のIPがある。
+        return ip === 'TIMEOUT' ? '192.0.2.99' : ip;
+    }
+
     // nslookup コマンド (AsyncGenerator)
     async *nslookup(domain) {
         if (!domain) {
@@ -88,15 +95,30 @@ class CommandSimulator {
         if (this.isAborted) return;
 
         // オフラインDNSデータから検索
-        const ip = (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
+        const ip = this.lookup(domain);
 
-        if (!ip || ip === 'TIMEOUT') {
-            yield { type: 'error', text: `*** ${domain} が見つかりません: Non-existent domain`, failed: true };
+        if (!ip) {
+            yield { type: 'error', text: `名前解決に失敗しました。教材に ${domain} は登録されていません。`, failed: true };
             return;
         }
 
         yield { type: 'success', text: `名前:    ${domain}` };
-        yield { type: 'success', text: `Address: ${ip}`, addressRole: '調べた相手' };
+        yield { type: 'success', text: `Address: ${ip}`, addressRole: '調べた相手', resolvedIp: ip };
+    }
+
+    routeFor(domain, ip) {
+        // IPを直接指定したときも、名前から調べたときと同じ教材の経路を使う。
+        const route = this.routesData[domain];
+        if (Array.isArray(route) && route.at(-1)?.ip === ip) return route;
+        const known = Object.values(this.routesData).find(hops => hops.at(-1)?.ip === ip);
+        if (known) return known;
+        return [
+            { ip: "192.168.1.1", name: "my-router.local", time: 1 },
+            { ip: "10.0.0.1", name: "provider-router-1.isp.net", time: 10 },
+            { ip: "198.51.100.1", name: "ix-router.net", time: 18 },
+            { ip: "203.0.113.1", name: "backbone-router.net", time: 24 },
+            { ip: ip, name: domain, time: 28 }
+        ];
     }
 
     // ping コマンド (AsyncGenerator)
@@ -121,42 +143,42 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
+        const ip = isIpAddress ? domain : this.lookup(domain);
 
         if (!ip) {
-            yield { type: 'error', text: `ping: ${domain}: DNS解決に失敗しました`, failed: true };
+            yield { type: 'error', text: `${domain} の名前解決に失敗しました。宛先に ping を送信していません。`, failed: true, lookupFailed: true };
             return;
         }
 
-        if (ip === 'TIMEOUT') {
-            yield { type: 'info', text: `PING ${domain} (192.0.2.99): 56 data bytes` };
-            for (let i = 0; i < 4; i++) {
-                await this.sleep(400);
-                if (this.isAborted) return;
-                yield { type: 'error', text: `Request timeout for icmp_seq ${i}` };
-            }
-            yield { type: 'info', text: '' };
-            yield { type: 'info', text: `--- ${domain} ping statistics ---` };
-            yield { type: 'error', text: '4 packets transmitted, 0 packets received, 100.0% packet loss', failed: true };
-            return;
-        }
-
-        // 正常な ping (最初のヘッダー行は即時 yield)
+        const routes = this.routeFor(domain, ip);
+        const silent = ip === '192.0.2.99';
         yield {
             type: 'info',
             text: `PING ${domain} (${ip}): 56 data bytes`,
-            pingHeader: { domain, ip }
+            pingHeader: { domain, ip, routes }
         };
 
+        const times = [];
         const baseTime = domain === 'example-school.ac.jp' ? 5 : 15;
-        // 4回のpingを送信 (1発目の応答行は 400ms 以内に出力)
+        // この教材では 192.0.2.99 からは時間内に返事が届かない。
         for (let i = 0; i < 4; i++) {
             await this.sleep(i === 0 ? 400 : 700);
             if (this.isAborted) return;
 
+            if (silent) {
+                times.push(null);
+                yield {
+                    type: 'warning',
+                    text: `icmp_seq=${i} 応答なし（時間切れ）`,
+                    pingStep: { seq: i, ip, time: null }
+                };
+                continue;
+            }
+
             const time = (baseTime + Math.random() * 8).toFixed(1);
+            times.push(time);
             // 同じ経路を戻る応答では、初期TTL 64から中継ルーター数を引く。
-            const ttl = 64 - ((this.routesData[domain]?.length || 4) - 1);
+            const ttl = 64 - (routes.length - 1);
             yield {
                 type: 'success',
                 text: `64 bytes from ${ip}: icmp_seq=${i} ttl=${ttl} time=${time} ms`,
@@ -164,9 +186,18 @@ class CommandSimulator {
             };
         }
 
-        yield { type: 'success', text: '' };
-        yield { type: 'success', text: `--- ${domain} ping statistics ---` };
-        yield { type: 'success', text: '4 packets transmitted, 4 packets received, 0% packet loss' };
+        if (this.isAborted) return;
+        // コンソールに表示した値を 0.1 ms 単位で集計し、応答なしを 0 ms と混ぜない。
+        const replies = times.filter(t => t !== null).map(t => Math.round(Number(t) * 10));
+        const count = replies.length;
+        const mean = count && Math.round(replies.reduce((a, b) => a + b, 0) / count);
+        const average = count ? (mean / 10).toFixed(1) : null;
+        const range = count ? ((Math.max(...replies) - Math.min(...replies)) / 10).toFixed(1) : null;
+        yield {
+            type: count ? 'success' : 'warning',
+            text: `4 packets transmitted, ${count} packets received, ${(4 - count) * 25}% packet loss`,
+            pingRecord: { domain, ip, times, average, range }
+        };
     }
 
     // traceroute コマンド (AsyncGenerator)
@@ -191,24 +222,14 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
+        const ip = isIpAddress ? domain : this.lookup(domain);
 
-        if (!ip || ip === 'TIMEOUT') {
-            yield { type: 'error', text: `traceroute: ${domain}: Name or service not known`, failed: true };
+        if (!ip) {
+            yield { type: 'error', text: `traceroute: ${domain}: Name or service not known（名前解決に失敗。教材の名前を確認してください）`, failed: true };
             return;
         }
 
-        // 経路データ (routesData) を取得、未登録ドメインはRFC 5737準拠のデフォルト経路
-        let routes = this.routesData[domain];
-        if (!routes) {
-            routes = [
-                { ip: "192.168.1.1", name: "my-router.local", time: 1 },
-                { ip: "10.0.0.1", name: "provider-router-1.isp.net", time: 10 },
-                { ip: "198.51.100.1", name: "ix-router.net", time: 18 },
-                { ip: "203.0.113.1", name: "backbone-router.net", time: 24 },
-                { ip: ip, name: domain, time: 28 }
-            ];
-        }
+        const routes = this.routeFor(domain, ip);
 
         // 最初のヘッダー行は即時 yield (0ms)
         yield {
@@ -223,6 +244,14 @@ class CommandSimulator {
             if (this.isAborted) return;
 
             const hop = routes[i];
+            if (hop.ip === '192.0.2.99') {
+                yield {
+                    type: 'warning', text: `${i + 1}  *  *  *  時間内に応答なし`,
+                    hopData: { ip: hop.ip, name: hop.name, time: null },
+                    hopIndex: i, totalHops: routes.length
+                };
+                continue;
+            }
             const baseTime = hop.time || (i + 1) * 6;
             const time1 = (baseTime + Math.random() * 1.5).toFixed(3);
             const time2 = (baseTime + Math.random() * 1.5).toFixed(3);
@@ -292,24 +321,14 @@ class CommandSimulator {
 
         // IP直接指定か、DNSから検索
         const isIpAddress = /^(\d{1,3}\.){3}\d{1,3}$/.test(domain);
-        let ip = isIpAddress ? domain : (Object.hasOwn(this.dnsData, domain) ? this.dnsData[domain] : undefined);
+        const ip = isIpAddress ? domain : this.lookup(domain);
 
-        if (!ip || ip === 'TIMEOUT') {
-            yield { type: 'error', text: `route: ${domain}: Name or service not known`, failed: true };
+        if (!ip) {
+            yield { type: 'error', text: `route: ${domain}: Name or service not known（名前解決に失敗。教材の名前を確認してください）`, failed: true };
             return;
         }
 
-        // 経路データを取得
-        let routes = this.routesData[domain];
-        if (!routes) {
-            routes = [
-                { ip: "192.168.1.1", name: "my-router.local", time: 1 },
-                { ip: "10.0.0.1", name: "provider-router-1.isp.net", time: 10 },
-                { ip: "198.51.100.1", name: "ix-router.net", time: 18 },
-                { ip: "203.0.113.1", name: "backbone-router.net", time: 24 },
-                { ip: ip, name: domain, time: 28 }
-            ];
-        }
+        const routes = this.routeFor(domain, ip);
 
         yield {
             type: 'info',
@@ -401,7 +420,7 @@ class CommandSimulator {
         yield { type: 'command', text: '$ help' };
         yield { type: 'info', text: '利用可能なコマンド:' };
         yield { type: 'success', text: '  nslookup <domain>  - ドメイン名からIPアドレスを調べる' };
-        yield { type: 'success', text: '  ping <domain>      - サーバーへの接続を確認する' };
+        yield { type: 'success', text: '  ping <domain>      - 応答の有無と往復時間を調べる' };
         yield { type: 'success', text: '  traceroute <domain> - パケットの経路を追跡する' };
         yield { type: 'success', text: '  ipconfig           - 自分のIPアドレスを表示する' };
         yield { type: 'success', text: '  route [domain]     - 経路表（ルーティングテーブル）の表示' };

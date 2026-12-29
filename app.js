@@ -6,6 +6,7 @@ class EasyPacketApp {
         this.visualizer = new NetworkVisualizer('network-canvas');
         this.consoleOutput = document.getElementById('console-output');
         this.consoleInput = document.getElementById('console-input');
+        this.readings = document.getElementById('reading') ? new PacketReadings(this.consoleOutput) : null;
         this.runBtn = document.getElementById('run-btn');
         this.abortBtn = document.getElementById('abort-btn');
         this.defaultPlaceholder = this.consoleInput ? this.consoleInput.placeholder : '';
@@ -32,6 +33,7 @@ class EasyPacketApp {
             this.clearedLines = [];
             this.updateRestore();
             this.saveLog.disabled = false;
+            this.readings?.compare();
             this.scrollToBottom();
             this.consoleOutput.focus();
         });
@@ -39,8 +41,8 @@ class EasyPacketApp {
             const body = Array.from(this.consoleOutput.children, line => line.textContent).join('\n');
             const link = document.createElement('a');
             link.href = URL.createObjectURL(new Blob([
-                'easyPacket　教材内で再現した通信（画面に残っている直近500行まで）\n\n',
-                body, '\n\n応答がなかったとき、名前の解決と宛先への通信のどこまで確かめられましたか？'
+                'easyPacket　教材内の模擬データ（実測なし・表示中の直近500行まで）\n\n',
+                body, this.readings?.exportComparison() || '', '\n\n応答がなかったとき、名前の解決と宛先への通信のどこまで確かめられましたか？'
             ], {type: 'text/plain;charset=utf-8'}));
             link.download = '通信実習.txt';
             link.click();
@@ -69,6 +71,9 @@ class EasyPacketApp {
             if (e.key === 'Escape' && this.isExecuting) {
                 e.preventDefault();
                 this.abortExecution();
+            } else if (e.key === 'Escape' && this.visualizer.replaying) {
+                e.preventDefault();
+                this.visualizer.clearPackets();
             }
         });
 
@@ -82,10 +87,10 @@ class EasyPacketApp {
         }
 
         // クイックコマンドボタン
-        document.querySelectorAll('.cmd-btn').forEach(button => {
+        document.querySelectorAll('.cmd-btn, .follow-ups button').forEach(button => {
             button.addEventListener('click', () => {
                 if (this.isExecuting) return;
-                const cmd = button.getAttribute('data-cmd');
+                const cmd = button.dataset.cmd || button.dataset.next;
                 if (window.matchMedia?.('(max-width: 760px)').matches) {
                     document.querySelector('.visualization-area').scrollIntoView({ block: 'start' });
                 }
@@ -93,25 +98,29 @@ class EasyPacketApp {
             });
         });
 
-        // ウィンドウ・コンテナリサイズ対応 (ResizeObserver + デバウンス 100ms)
-        let resizeTimeout = null;
-        const debouncedResize = () => {
-            if (resizeTimeout) clearTimeout(resizeTimeout);
-            resizeTimeout = setTimeout(() => {
+        // 回転や配色の変更を次の描画に反映する。連続した通知は1フレームにまとめる。
+        let followLog = true;
+        const output = this.consoleOutput;
+        output.addEventListener?.('scroll', () => {
+            followLog = output.scrollHeight - output.scrollTop - output.clientHeight < 2;
+        });
+        let pending = false;
+        const resize = () => {
+            if (pending) return;
+            pending = true;
+            requestAnimationFrame(() => {
+                pending = false;
                 this.visualizer.setupCanvas();
                 this.visualizer.drawStaticNetwork();
-            }, 100);
-        };
-
-        const canvasWrapper = document.querySelector('.canvas-wrapper') || document.querySelector('.network-diagram');
-        if (typeof ResizeObserver !== 'undefined' && canvasWrapper) {
-            const observer = new ResizeObserver(() => {
-                debouncedResize();
+                if (followLog) this.scrollToBottom();
             });
-            observer.observe(canvasWrapper);
+        };
+        const wrapper = document.querySelector('.canvas-wrapper');
+        if (typeof ResizeObserver !== 'undefined' && wrapper) {
+            new ResizeObserver(resize).observe(wrapper);
         }
-        window.addEventListener('resize', debouncedResize);
-        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', debouncedResize);
+        window.addEventListener('resize', resize);
+        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', resize);
     }
 
     setControlsLocked(locked) {
@@ -132,7 +141,7 @@ class EasyPacketApp {
             this.abortBtn.style.display = locked ? 'inline-block' : 'none';
         }
 
-        document.querySelectorAll('.cmd-btn').forEach(button => {
+        document.querySelectorAll('.cmd-btn, .follow-ups button').forEach(button => {
             button.disabled = locked;
         });
     }
@@ -195,16 +204,20 @@ class EasyPacketApp {
         const cmd = parts[0].toLowerCase();
         const domain = (parts[1] || '').toLowerCase();
 
+        this.readings?.show({
+            nslookup: '名前解決　DNSにIPアドレスを問い合わせています。',
+            ping: '応答時間　送信してから返事が届くまでの時間を調べます。',
+            traceroute: '経路　PCに近い機器から順にたどります。'
+        }[cmd]);
         let hasError = false;
+        let errorMessage = '';
+        let lookupFailed = false;
         let routeData = null;
-        let hopDataList = [];
+        const replies = [];
+        let pingRecord;
+        let resolvedIp;
 
         try {
-            // 登録されている教材の経路を利用する
-            if (Array.isArray(this.simulator.routesData?.[domain])) {
-                routeData = this.simulator.routesData[domain];
-            }
-
             // ストリーミング実行: 1行受け取るたびに即時描画・アニメーション同期
             for await (const result of this.simulator.execute(commandLine)) {
                 if (this.isAborted) break;
@@ -216,44 +229,27 @@ class EasyPacketApp {
 
                 if (result.type === 'error' || result.failed) {
                     hasError = true;
+                    if (result.lookupFailed) lookupFailed = true;
+                    if (!errorMessage && result.type === 'error') errorMessage = result.text;
                 }
 
-                // 1. traceroute のヘッダーを受け取った時点でルート表示を更新
-                if (result.tracerouteHeader) {
-                    if (result.tracerouteHeader.routes) {
-                        routeData = result.tracerouteHeader.routes;
-                    }
-                    if (this.visualizer && typeof this.visualizer.setupRoute === 'function') {
-                        this.visualizer.setupRoute(routeData);
-                    }
+                const header = result.tracerouteHeader || result.pingHeader;
+                if (header) {
+                    routeData = header.routes;
+                    this.visualizer.setupRoute(routeData);
                 }
-
-                // 2. traceroute のホップ行 (hopData) のアニメーション同期
                 if (result.hopData) {
-                    hopDataList.push(result.hopData);
-                    if (!this.isAborted && !hasError && this.visualizer && typeof this.visualizer.animateTracerouteHop === 'function') {
-                        // パケットが hop N に到達するアニメーション
-                        // 到達直後にホップ行をコンソールに出力することで、パケット到達と行出力の時刻差を実質 0ms に同期
-                        // 1区間あたり約200msで進むようにし、遠いホップほど時間がかかる形にする。
-                        // 授業で目で追える速さを優先（上限1100ms）。
-                        await this.visualizer.animateTracerouteHop(result.hopIndex, routeData || hopDataList);
-                    }
+                    const replied = cmd !== 'route' && result.hopData.time !== null;
+                    replies.push(replied);
+                    await this.visualizer.animateTracerouteHop(result.hopIndex, routeData, undefined, replied);
                 }
-
-                // 3. ping のステップ行 (pingStep) のアニメーション同期
                 if (result.pingStep) {
-                    if (!this.isAborted && !hasError && this.visualizer && typeof this.visualizer.animatePingStep === 'function') {
-                        await this.visualizer.animatePingStep(routeData);
-                    }
+                    await this.visualizer.animatePingStep(routeData, result.pingStep.time !== null);
                 }
-
-                // 4. nslookup / ipconfig の開始時アニメーション
-                if (result.type === 'command') {
-                    if (cmd === 'nslookup' && !hasError) {
-                        this.visualizer.animateNslookup();
-                    } else if ((cmd === 'ipconfig' || cmd === 'ifconfig' || cmd === 'whoami') && !hasError) {
-                        this.visualizer.animateIpconfig();
-                    }
+                if (result.resolvedIp) resolvedIp = result.resolvedIp;
+                if (result.pingRecord) pingRecord = result.pingRecord;
+                if (result.type === 'command' && cmd === 'nslookup') {
+                    await this.visualizer.animateNslookup();
                 }
 
                 if (this.isAborted) break;
@@ -262,29 +258,52 @@ class EasyPacketApp {
                 this.scrollToBottom();
 
                 // コマンド行以外は、スムーズな描画と中断検知のために極短い遅延を挟む
-                if (result.type !== 'command') {
+                if (result.type !== 'command' && !result.pingRecord) {
                     await this.sleep(20);
                 }
             }
 
             if (!this.isAborted && hasError) {
                 this.visualizer.executeAnimation({ type: cmd, failed: true });
+                this.readings?.show(errorMessage, '', lookupFailed ? 'retry' : '');
             } else if (!this.isAborted) {
-                if (['traceroute', 'tracert', 'route'].includes(cmd) && hopDataList.length) {
-                    this.visualizer.enableReplay({ type: 'traceroute', route: routeData || hopDataList });
-                } else if (cmd === 'ping' || cmd === 'nslookup') {
-                    this.visualizer.enableReplay({ type: cmd, route: routeData });
+                if (replies.length) {
+                    this.visualizer.enableReplay({ type: 'traceroute', route: routeData, replies });
+                    const message = cmd === 'route'
+                        ? '転送判断　各機器の経路表で、次に渡す相手を確認します。'
+                        : replies.includes(false)
+                            ? '経路　＊は時間内に応答がなかった箇所です。図は教材の想定経路です。'
+                            : `経路　${domain} まで${replies.length}ホップ。各行の時間はPCとその機器との往復です。`;
+                    this.readings?.show(message, domain, cmd);
+                    this.readings?.compare(routeData.at(-1).ip);
+                } else if (pingRecord) {
+                    this.visualizer.enableReplay({ type: cmd, route: routeData, times: pingRecord.times });
+                    const target = domain === pingRecord.ip ? 'IPアドレスを直接指定' : domain;
+                    const message = pingRecord.average === null
+                        ? `${target}　${domain === pingRecord.ip ? '指定したIPから返事が届きません。' : '名前解決は成功しました。'}`
+                        : `${target}　time は送信から応答までの往復時間です。`;
+                    this.readings?.show(message, domain, cmd);
+                    this.readings?.compare();
+                } else if (resolvedIp) {
+                    this.visualizer.enableReplay({ type: cmd });
+                    this.readings?.show(`名前解決　${domain} → ${resolvedIp}。DNSからの回答です。相手の応答は ping で確かめます。`, domain, cmd);
+                    this.readings?.compare(resolvedIp);
                 }
             }
         } catch (error) {
+            this.readings?.show('実行を完了できませんでした。もう一度試してください。');
             console.error('コマンド実行中にエラーが発生しました:', error);
             this.printLine({ type: 'error', text: `予期せぬエラーが発生しました: ${error.message || error}` });
         } finally {
+            if (this.isAborted) {
+                this.readings?.show('中止しました。途中の結果は比較に含めません。');
+                this.readings?.compare();
+            }
             this.isExecuting = false;
             if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.setControlsLocked(false);
             this.scrollToBottom();
-            if (this.consoleInput) {
+            if (this.consoleInput && (!preset || !window.matchMedia?.('(pointer: coarse)').matches)) {
                 this.consoleInput.focus({ preventScroll: true });
             }
         }
@@ -301,7 +320,8 @@ class EasyPacketApp {
             line.append('  ', role);
         }
 
-        if (result.pingStep) {
+        if (result.pingRecord) line.pingRecord = result.pingRecord;
+        if (result.pingStep?.time) {
             line.title = 'TTLは、パケットが通過できる残りのホップ数を表します。';
         }
 

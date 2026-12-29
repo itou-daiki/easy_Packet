@@ -1,8 +1,10 @@
-// Serve this directory locally on port 19042 and run with Playwright installed.
+// Serve this directory locally and set LESSON_URL to the loopback server.
 const { chromium } = require('playwright');
 const assert = require('node:assert/strict');
 
 async function run() {
+  const base = new URL(process.env.LESSON_URL || 'http://127.0.0.1:19042/');
+  assert.equal(base.hostname, '127.0.0.1');
   const browser = await chromium.launch();
   const issues = [];
   try {
@@ -14,7 +16,7 @@ async function run() {
       page.on('pageerror', error => issues.push(error.message));
       await page.route('**/*', route => {
         const url = new URL(route.request().url());
-        if (url.origin === 'http://127.0.0.1:19042') return route.continue();
+        if (url.origin === base.origin) return route.continue();
         issues.push(url.origin);
         return route.abort();
       });
@@ -22,7 +24,7 @@ async function run() {
         assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
         if (process.env.SCREEN_DIR) await page.screenshot({path: process.env.SCREEN_DIR + '/packet-' + name + width + '.png'});
       };
-      await page.goto('http://127.0.0.1:19042/');
+      await page.goto(base.href);
       const input = page.locator('#console-input');
       const output = page.locator('#console-output');
       const replay = page.locator('#replay-animation');
@@ -96,7 +98,7 @@ async function run() {
         await enter('ping school.example');
         assert.match(await output.innerText(), /icmp_seq=3/);
       }
-      await page.goto('http://127.0.0.1:19042/command-guide.html');
+      await page.goto(new URL('command-guide.html', base).href);
       await shot('guide');
       await page.locator('.back-link').click();
       await input.waitFor();

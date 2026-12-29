@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
-    <link rel="stylesheet" href="style.css?v=20261227">
+    <link rel="stylesheet" href="style.css?v=20261229b">
 </head>
 <body class="guide">
     <header class="header">
@@ -16,6 +16,7 @@
     </header>
     <main>
         <a href="index.html" class="back-link">← アプリに戻る</a>
+        <p>すべて教材内の模擬データです。実際の通信や実測は行いません。動きを追えるよう、図の再生時間と表示する往復時間は別にしています。</p>
 
         <nav class="guide-nav" aria-label="コマンド目次">
             <a href="#nslookup">nslookup</a>
@@ -41,6 +42,7 @@
                 <h4>正しい例</h4>
                 <div class="syntax">nslookup school.example</div>
                 <div class="syntax">nslookup library.example</div>
+                <p>最初の Address は問い合わせ先のDNS（192.0.2.53）です。school.example の場合、最後の Address が調べた相手（192.0.2.1）です。相手が ping に応答するかは、ここでは分かりません。</p>
             </div>
 
             <div class="warning">
@@ -66,29 +68,38 @@
             <h2>ping - サーバーの応答を確認する</h2>
 
             <h3>基本構文</h3>
-            <div class="syntax">ping ドメイン名</div>
+            <div class="syntax">ping ドメイン名またはIPアドレス</div>
 
             <h3>説明</h3>
-            <p>pingは、指定したサーバーが「生きているか」を確認するコマンドです。小さなデータパケットを送信して、サーバーからの応答があるかどうか、また応答にかかる時間（レイテンシ）を測定します。ネットワークの問題を診断する際に最もよく使われるコマンドの一つです。</p>
+            <p>ping は、相手にパケットを送り、時間内に返事が届くか、往復に何ミリ秒かかるかを調べます。名前を指定すると、先に名前解決を行います。IPアドレスを直接指定すると、この手順を省けます。</p>
 
             <div class="example">
                 <h4>正しい例</h4>
                 <div class="syntax">ping school.example</div>
                 <div class="syntax">ping library.example</div>
                 <div class="syntax">ping 192.0.2.1</div>
-                <p><small>※ 192.0.2.1 は教材の school.exampleのIPアドレスです</small></p>
+                <p>192.0.2.1 は教材の school.example と同じ宛先です。</p>
             </div>
 
             <h3>出力の見方</h3>
             <ul>
-                <li><strong>icmp_seq:</strong> パケットの連番</li>
+                <li><strong>icmp_seq</strong> はパケットの連番です。0〜3が表の1〜4回目に対応します。</li>
                 <li><strong>ttl (Time To Live):</strong> パケットが通過できる残りのホップ数</li>
-                <li><strong>time:</strong> 応答時間（ミリ秒）。小さいほど高速</li>
+                <li><strong>time</strong> は送信から応答までの往復時間です。1 ms は千分の1秒です。名前解決の時間は含みません。</li>
             </ul>
 
             <div class="tip">
                 <h4>応答時間の比べ方</h4>
-                <p>同じ宛先でも往復時間は毎回変わります。ここでは模擬値を表示しており、実際の距離や通信速度は分かりません。</p>
+                <p>「もう一度測る」で同じIPアドレスの前回と今回を比べます。「図を再生」は同じ結果を見直す操作です。再生や途中で中止した分は比較表に加わりません。</p>
+                <p>例えば、4回の値が15、17、19、21 ms なら最長と最短の差は6 ms、平均は18 ms です。次の4回の平均が19 ms なら「平均が1 ms長くなった」と言えます。この差だけで混雑や経路の変更は断定できません。</p>
+            </div>
+
+            <div class="example">
+                <h4>返事がないとき、どこまで進んだ？</h4>
+                <div class="syntax">ping quiet.example</div>
+                <p>名前解決は成功し、192.0.2.99 に4回送信しました。時間内に応答がないので、表の「―」は時間が分からないことを表します。相手が停止しているとは限りません。</p>
+                <div class="syntax">ping missing.example</div>
+                <p>教材に登録のない名前なので名前解決に失敗します。相手にはまだ送信していません。名前を school.example に直して試しましょう。</p>
             </div>
 
             <div class="warning">
@@ -119,12 +130,12 @@
             <ul>
                 <li><strong>1, 2, 3...:</strong> ホップ番号（経由するルーターの順番）</li>
                 <li><strong>ルーター名 (IPアドレス):</strong> 経由したルーターの情報</li>
-                <li><strong>3つの数値 (ms):</strong> 各ルーターまでの往復時間（3回測定）</li>
+                <li><strong>3つの数値（ms）</strong> は、PCとその行の機器との往復時間です。区間ごとの所要時間ではないため、足し合わせません。</li>
             </ul>
 
             <div class="tip">
                 <h4>経路の読み方</h4>
-                <p>教材のPCは送信元です。ホップ1はその先の最初のルーター、最後のホップは目的地です。</p>
+                <p>school.example では、PCから順にルーター、ISPの機器、目的地の3ホップです。図は教材で設定した経路を示します。記録の「*」はその試行で時間内に応答がなかった印です。</p>
             </div>
 
             <div class="warning">
@@ -246,7 +257,7 @@
             <div class="syntax">clear</div>
 
             <h3>説明</h3>
-            <p>コンソール画面の表示内容をすべて消去します。実行履歴は残るので、↑キーで過去のコマンドを呼び出せます。</p>
+            <p>コンソールと比較表を消します。「消した記録を戻す」で直前の記録を復元できます。保持できるのはこのページを開いている間の直近500行です。ページを閉じる前に「通信記録を保存」で表示中の記録と直近の ping の比較を保存できます。</p>
         </div>
     </main>
 <footer style="padding:12px 6px;text-align:center;font-size:12px;line-height:1.5">Created by Dit-Lab,(Daiki ITO)</footer>

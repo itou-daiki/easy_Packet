@@ -177,3 +177,78 @@ test('教材データのサイト名は大文字小文字を区別せず、名�
   const trace = await sim.execute('traceroute school.example');
   assert.equal(trace.filter(line => line.hopData).at(-1).hopData.ip, '192.0.2.1');
 });
+
+test('同じ教材の宛先をIPで指定しても経路・応答のTTLが変わらない', async () => {
+  const sim = createSimulator();
+  for (const target of ['school.example', '192.0.2.1']) {
+    for (const cmd of ['traceroute', 'route']) {
+      const lines = await sim.execute(`${cmd} ${target}`);
+      assert.deepEqual(lines.filter(r => r.hopData).map(r => r.hopData.ip),
+        ['192.168.1.1', '10.0.0.1', '192.0.2.1']);
+    }
+    const ping = await sim.execute(`ping ${target}`);
+    assert.deepEqual(ping.filter(r => r.pingStep).map(r => r.pingStep.ttl), [62, 62, 62, 62]);
+  }
+});
+
+test('名前解決後の応答なしは送信4回・受信0回、未登録の名前なら未送信', async () => {
+  const sim = createSimulator();
+  const dns = await sim.execute('nslookup quiet.example');
+  assert.equal(dns.ok, true);
+  assert.match(dns.at(-1).text, /192\.0\.2\.99$/);
+  for (const target of ['quiet.example', '192.0.2.99']) {
+    const ping = await sim.execute(`ping ${target}`);
+    assert.equal(ping.ok, true, '応答がなくても教材の実行は完了');
+    assert.equal(ping.filter(r => r.pingStep?.time === null).length, 4);
+    assert.match(ping.at(-1).text, /4 packets transmitted, 0 packets received/);
+    assert.equal(ping.some(r => r.text.includes('time=')), false);
+  }
+  const missing = await sim.execute('ping missing.example');
+  assert.equal(missing.ok, false);
+  assert.match(missing.at(-1).text, /名前解決に失敗.*送信していません/);
+  assert.equal(missing.some(r => r.pingStep || r.pingHeader), false);
+});
+
+test('ping の記録は出力した4回の往復時間を使う。順番によらず平均と幅は同じ', async () => {
+  const sim = createSimulator();
+  // 模擬時間を決める乱数だけを固定。全て同値の場合・小数の丸めも含める。
+  const random = Math.random;
+  try {
+    for (const [values, average, range] of [
+      [[0, .25, .5, .75], '18.0', '6.0'],
+      [[0, 0, 0, .125], '15.3', '1.0'],
+      [[.5, .5, .5, .5], '19.0', '0.0']
+    ]) {
+      for (let i = 0; i < 4; i++) {
+        values.push(values.shift());
+        let j = 0;
+        Math.random = () => values[j++];
+        const lines = await sim.execute('ping school.example');
+        const record = lines.at(-1).pingRecord;
+        assert.equal(record.average, average);
+        assert.equal(record.range, range);
+        assert.deepEqual(record.times, lines.filter(r => r.pingStep).map(r => r.pingStep.time));
+      }
+    }
+  } finally {
+    Math.random = random;
+  }
+  const quiet = (await sim.execute('ping quiet.example')).at(-1).pingRecord;
+  assert.deepEqual(quiet.times, [null, null, null, null]);
+  assert.equal(quiet.average, null);
+  assert.equal(quiet.range, null);
+});
+
+test('途中で中止した ping は比較用の記録を残さず、次は4回で完了する', async () => {
+  const sim = createSimulator();
+  for (let count = 1; count <= 4; count++) {
+    let seen = 0;
+    for await (const line of sim.execute('ping school.example')) {
+      if (line.pingStep && ++seen === count) sim.abort();
+      assert.equal(line.pingRecord, undefined);
+    }
+    assert.equal(seen, count);
+    const next = await sim.execute('ping school.example');
+    assert.equal(next.at(-1).pingRecord.times.length, 4);
+  }
+});
