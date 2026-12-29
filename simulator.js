@@ -15,7 +15,7 @@ class CommandSimulator {
         try {
             const [dnsResponse, routesResponse] = await Promise.all([
                 fetch('dns.json'),
-                fetch('routes.json')
+                fetch('routes.json?v=20261230c')
             ]);
             if (dnsResponse.ok) this.dnsData = await dnsResponse.json();
             if (routesResponse.ok) this.routesData = await routesResponse.json();
@@ -89,7 +89,8 @@ class CommandSimulator {
         yield { type: 'command', text: `$ nslookup ${domain}` };
         const lesson = domain.endsWith('.example');
         yield { type: 'info', text: lesson ? 'サーバー:  dns.example' : 'サーバー:  dns.google' };
-        yield { type: 'info', text: lesson ? 'Address:  192.0.2.53' : 'Address:  8.8.8.8', addressRole: '問い合わせ先のDNS' };
+        const dns = lesson ? '192.0.2.53' : '8.8.8.8';
+        yield { type: 'info', text: 'Address:  ' + dns, dns, addressRole: '問い合わせ先のDNS' };
         yield { type: 'success', text: '' };
 
         await this.sleep(200);
@@ -108,17 +109,24 @@ class CommandSimulator {
     }
 
     routeFor(domain, ip) {
-        // IPを直接指定したときも、名前から調べたときと同じ教材の経路を使う。
-        const route = this.routesData[domain];
-        if (Array.isArray(route) && route.at(-1)?.ip === ip) return route;
-        const known = Object.values(this.routesData).find(hops => hops.at(-1)?.ip === ip);
-        if (known) return known;
-        return [
-            { ip: "192.168.1.1", name: "my-router.local", time: 1 },
-            { ip: "10.0.0.1", name: "provider-router-1.isp.net", time: 10 },
-            { ip: "198.51.100.1", name: "ix-router.net", time: 18 },
-            { ip: "203.0.113.1", name: "backbone-router.net", time: 24 },
-            { ip: ip, name: domain, time: 28 }
+        // 同じIPは同じ教材内の経路をたどる。中継機器を指定したときはそこで止める。
+        const paths = Object.values(this.routesData);
+        const known = paths.find(hops => hops.at(-1)?.ip === ip);
+        if (known) {
+            if (domain === ip || known.at(-1).name === domain) return known;
+            return [...known.slice(0, -1), { ...known.at(-1), name: domain }];
+        }
+        const through = paths.find(hops => hops.some(hop => hop.ip === ip));
+        if (through) return through.slice(0, through.findIndex(hop => hop.ip === ip) + 1);
+        const access = (this.routesData['school.example'] || DEFAULT_ROUTES_DATA['school.example']).slice(0, 2);
+        if (ip === '192.0.2.53') return [...access, { ip, name: 'dns.example', time: 12 }];
+        // 名前だけを収録した既存教材には共通のモデル経路を使う。
+        const name = Object.keys(this.dnsData).find(key => this.lookup(key) === ip);
+        if (!name && ip !== '8.8.8.8') return null;
+        return [...access,
+            { ip: '198.51.100.1', name: 'backbone-router.net', time: 18 },
+            { ip: '203.0.113.1', name: 'ix-router.net', time: 24 },
+            { ip, name: name || 'dns.google', time: 28 }
         ];
     }
 
@@ -139,6 +147,13 @@ class CommandSimulator {
             range: received > 1 ? ((max - min) / 10).toFixed(1) : null,
             fastest: ticks.indexOf(min), slowest: ticks.indexOf(max)
         };
+    }
+
+    unavailable(ip) {
+        const reason = ip === '192.168.1.100'
+            ? '自分のPCです。この教材ではPC自身への通信を扱いません。'
+            : '教材に経路が登録されていません。相手への送信はしていません。';
+        return { type: 'error', text: ip + ' は' + reason, failed: true };
     }
 
     // ping コマンド (AsyncGenerator)
@@ -171,6 +186,10 @@ class CommandSimulator {
         }
 
         const routes = this.routeFor(domain, ip);
+        if (!routes) {
+            yield this.unavailable(ip);
+            return;
+        }
         // 公園では完了するたびに応答数を変える。配列の値は時間切れになる icmp_seq。
         const patterns = [[2], [0, 3], [0, 1, 3]];
         const park = ip === '192.0.2.3';
@@ -182,7 +201,7 @@ class CommandSimulator {
         };
 
         const times = [];
-        const baseTime = domain === 'example-school.ac.jp' ? 5 : 15;
+        const baseTime = 15;
         for (let i = 0; i < 4; i++) {
             await this.sleep(i === 0 ? 400 : 700);
             if (this.isAborted) return;
@@ -248,12 +267,20 @@ class CommandSimulator {
         }
 
         const routes = this.routeFor(domain, ip);
+        if (!routes) {
+            yield this.unavailable(ip);
+            return;
+        }
 
         // 最初のヘッダー行は即時 yield (0ms)
         yield {
             type: 'info',
             text: `traceroute to ${domain} (${ip}), 30 hops max, 60 byte packets`,
-            tracerouteHeader: { domain, ip, routes }
+            tracerouteHeader: {
+                domain, ip,
+                routes: routes.map(hop => hop.traceSilent || hop.ip === '192.0.2.99'
+                    ? { name: '応答なし', ip: null, time: null } : hop)
+            }
         };
 
         for (let i = 0; i < routes.length; i++) {
@@ -262,15 +289,15 @@ class CommandSimulator {
             if (this.isAborted) return;
 
             const hop = routes[i];
-            if (hop.ip === '192.0.2.99') {
+            if (hop.traceSilent || hop.ip === '192.0.2.99') {
                 yield {
                     type: 'warning', text: `${i + 1}  *  *  *  時間内に応答なし`,
-                    hopData: { ip: hop.ip, name: hop.name, time: null },
+                    hopData: { ip: null, name: null, time: null, times: [null, null, null] },
                     hopIndex: i, totalHops: routes.length
                 };
                 continue;
             }
-            const baseTime = hop.time || (i + 1) * 6;
+            const baseTime = hop.time ?? (i + 1) * 6;
             const time1 = (baseTime + Math.random() * 1.5).toFixed(3);
             const time2 = (baseTime + Math.random() * 1.5).toFixed(3);
             const time3 = (baseTime + Math.random() * 1.5).toFixed(3);
@@ -278,7 +305,7 @@ class CommandSimulator {
             yield {
                 type: 'success',
                 text: `${i + 1}  ${hop.name} (${hop.ip})  ${time1} ms  ${time2} ms  ${time3} ms`,
-                hopData: { ip: hop.ip, name: hop.name, time: baseTime },
+                hopData: { ip: hop.ip, name: hop.name, time: baseTime, times: [time1, time2, time3] },
                 hopIndex: i,
                 totalHops: routes.length
             };
@@ -309,7 +336,7 @@ class CommandSimulator {
             // 引数なし: あなたのPCの経路表を表示
             yield { type: 'command', text: '$ route' };
             yield { type: 'info', text: '【あなたのPC (192.168.1.100) の経路表】' };
-            yield { type: 'info', text: '宛先                  距離      次ホップ' };
+            yield { type: 'info', text: '宛先                  距離      次ホップ', columns: ['宛先', '距離', '次ホップ'] };
             yield { type: 'info', text: '--------------------------------------------' };
 
             const pcTableObj = this.routingTables['pc'] || (typeof DEFAULT_ROUTING_TABLES !== 'undefined' ? DEFAULT_ROUTING_TABLES['pc'] : null);
@@ -317,7 +344,7 @@ class CommandSimulator {
                 for (const entry of pcTableObj.table) {
                     const destPad = entry.dest.padEnd(22, ' ');
                     const distPad = this.padDisplay(entry.dist, 10);
-                    yield { type: 'success', text: `${destPad}${distPad}${entry.nextHop}` };
+                    yield { type: 'success', text: `${destPad}${distPad}${entry.nextHop}`, columns: [entry.dest, entry.dist, entry.nextHop] };
                 }
             }
             yield { type: 'info', text: '--------------------------------------------' };
@@ -347,6 +374,10 @@ class CommandSimulator {
         }
 
         const routes = this.routeFor(domain, ip);
+        if (!routes) {
+            yield this.unavailable(ip);
+            return;
+        }
 
         yield {
             type: 'info',
@@ -354,59 +385,29 @@ class CommandSimulator {
             tracerouteHeader: { domain, ip, routes }
         };
 
-        // ホップ 1: あなたのPC
-        await this.sleep(300);
-        if (this.isAborted) return;
-
-        yield { type: 'info', text: `\n[送信元] あなたのPC (192.168.1.100)` };
-        yield { type: 'info', text: `宛先                  距離      次ホップ` };
-        yield { type: 'info', text: '--------------------------------------------' };
-        const pcTableObj = this.routingTables['pc'] || (typeof DEFAULT_ROUTING_TABLES !== 'undefined' ? DEFAULT_ROUTING_TABLES['pc'] : null);
-        if (pcTableObj && Array.isArray(pcTableObj.table)) {
-            for (const entry of pcTableObj.table.slice(0, 4)) {
-                const destPad = entry.dest.padEnd(22, ' ');
-                const distPad = this.padDisplay(entry.dist, 10);
-                yield { type: 'success', text: `${destPad}${distPad}${entry.nextHop}` };
-            }
-        }
-        const firstRouter = routes[0];
-        yield {
-            type: 'success',
-            text: `転送判断: 宛先 ${ip} は外部網のためデフォルトルート (0.0.0.0/0) を選択 -> 次ホップ ${firstRouter.ip} (${firstRouter.name}) へ送信`,
-            hopData: { ip: firstRouter.ip, name: firstRouter.name },
-            hopIndex: 0,
-            totalHops: routes.length
-        };
-
-        // 中継ルータの各ホップ
-        for (let i = 0; i < routes.length - 1; i++) {
-            await this.sleep(400);
+        for (const [index, next] of routes.entries()) {
+            await this.sleep(index === 0 ? 300 : 400);
             if (this.isAborted) return;
-
-            const currentRouter = routes[i];
-            const nextHop = routes[i + 1];
-            const tableObj = this.routingTables[currentRouter.ip] || this._generateFallbackTable(currentRouter, nextHop);
-
-            yield { type: 'info', text: `\n[ホップ ${i + 1}] ${currentRouter.name} (${currentRouter.ip})` };
-            yield { type: 'info', text: `宛先                  距離      次ホップ` };
-            yield { type: 'info', text: '--------------------------------------------' };
-            for (const entry of tableObj.table) {
-                const destPad = entry.dest.padEnd(22, ' ');
-                const distPad = this.padDisplay(entry.dist, 10);
-                yield { type: 'success', text: `${destPad}${distPad}${entry.nextHop}` };
+            const sender = routes[index - 1];
+            const { table, selected } = this.forwardingTable(sender?.ip || 'pc', ip, next.ip, routes.length - index);
+            const title = sender ? `[ホップ ${index}] ${sender.name} (${sender.ip})` : '[送信元] あなたのPC (192.168.1.100)';
+            yield { type: 'info', text: '\n' + title };
+            yield { type: 'info', text: '宛先                  距離      次ホップ', columns: ['宛先', '距離', '次ホップ'] };
+            for (const entry of table) {
+                yield {
+                    type: 'success',
+                    text: entry.dest.padEnd(22, ' ') + this.padDisplay(entry.dist, 10) + entry.nextHop,
+                    columns: [entry.dest, entry.dist, entry.nextHop],
+                    selected: entry === selected
+                };
             }
-
-            const isLastHop = (i === routes.length - 2);
-            const decisionText = isLastHop
-                ? `転送判断: 目的地のネットワークが直接接続(距離1) -> 宛先 ${nextHop.ip} (${nextHop.name}) へ直接届ける`
-                : `転送判断: 宛先 ${ip} への最短経路(次ホップ: ${nextHop.ip})を選択 -> ${nextHop.name} へ転送`;
-
+            const rule = selected.dest === '0.0.0.0/0' ? 'デフォルトルート' : '一致する経路';
+            const action = index === routes.length - 1 ? '直接届ける' : '転送';
             yield {
                 type: 'success',
-                text: decisionText,
-                hopData: { ip: nextHop.ip, name: nextHop.name },
-                hopIndex: i + 1,
-                totalHops: routes.length
+                text: `転送判断: ${rule} ${selected.dest} → ${next.ip} へ${action}`,
+                hopData: { ip: next.ip, name: next.name, dest: selected.dest, from: sender?.ip || 'PC' },
+                hopIndex: index, totalHops: routes.length
             };
         }
 
@@ -416,16 +417,28 @@ class CommandSimulator {
         yield { type: 'info', text: `\n目的地 ${domain} (${ip}) にパケットが到着しました（転送完了）` };
     }
 
-    _generateFallbackTable(currentRouter, nextHop) {
-        return {
-            name: `${currentRouter.name} (${currentRouter.ip})`,
-            ip: currentRouter.ip,
-            table: [
-                { dest: `${currentRouter.ip}/24`, dist: 0, nextHop: '自身' },
-                { dest: `${nextHop.ip}/24`, dist: 1, nextHop: nextHop.ip },
-                { dest: '0.0.0.0/0', dist: '既定', nextHop: nextHop.ip }
-            ]
-        };
+    // 経路表のうち宛先に一致する最も具体的な行を選ぶ。
+    forwardingTable(router, target, nextHop, remaining) {
+        const table = [...(this.routingTables[router]?.table || [])];
+        const number = ip => ip.split('.').reduce((n, octet) => n * 256 + Number(octet), 0);
+        let selected;
+        let longest = -1;
+        for (const entry of table) {
+            if (entry.nextHop === '-' || entry.nextHop === '自身') continue;
+            const [network, length = '32'] = entry.dest.split('/');
+            const size = 2 ** (32 - Number(length));
+            if (Number(length) > longest && Math.floor(number(network) / size) === Math.floor(number(target) / size)) {
+                selected = entry;
+                longest = Number(length);
+            }
+        }
+        // 表を省略した教材では、想定経路に対応する個別の転送先を表にも補う。
+        const direct = remaining === 1;
+        if (!selected || (selected.nextHop !== nextHop && !(direct && selected.nextHop === '直接接続'))) {
+            selected = { dest: target + '/32', dist: remaining, nextHop: direct ? '直接接続' : nextHop };
+            table.unshift(selected);
+        }
+        return { table, selected };
     }
 
     // clear コマンド (AsyncGenerator)

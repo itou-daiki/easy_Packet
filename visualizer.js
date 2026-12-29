@@ -95,10 +95,13 @@ class NetworkVisualizer {
     endReplay() {
         this.replaying = false;
         this.replayBtn.textContent = '図を再生';
+        this.onStep?.();
     }
 
     resetDisplay() {
         this.clearPackets();
+        this.dns = null;
+        this.destination = null;
         this.setupRoute(null);
         this.lastCommand = null;
         this.replayBtn.style.display = 'none';
@@ -114,6 +117,7 @@ class NetworkVisualizer {
         if (commandData.failed) return this.animateFailure();
         if (commandData.type === 'nslookup') return this.animateNslookup();
         if (commandData.type === 'ping') return this.replayPing(commandData);
+        if (commandData.type === 'route') return this.animateTraceroute(commandData, true);
         if (commandData.type === 'traceroute') return this.animateTraceroute(commandData);
     }
 
@@ -122,6 +126,7 @@ class NetworkVisualizer {
         for (const [index, time] of times.entries()) {
             if (generation !== this.generation) break;
             this.replayBtn.textContent = `再生を止める（${index + 1}/${times.length}）`;
+            this.onStep?.('ping', index);
             await this.animatePingStep(route, time !== null);
         }
     }
@@ -165,7 +170,10 @@ class NetworkVisualizer {
 
             let color = '#0f766e';
             let shortLabel = 'ルーター';
-            if (index === routeData.length - 1) {
+            if (hop.ip === null) {
+                color = '#586576';
+                shortLabel = '応答なし';
+            } else if (index === routeData.length - 1) {
                 color = '#15803d';
                 shortLabel = '目的地';
             } else if (hop.name.includes('isp') || hop.name.includes('gateway')) {
@@ -179,7 +187,7 @@ class NetworkVisualizer {
                 x: leftMargin + spacing * hopNumber,
                 y: isEven ? centerY + verticalOffset : centerY - verticalOffset,
                 label: shortLabel,
-                fullLabel: hop.ip,
+                fullLabel: hop.ip ?? '＊ ＊ ＊',
                 color: color,
                 name: hop.name,
                 ip: hop.ip,
@@ -222,8 +230,8 @@ class NetworkVisualizer {
                 pc: { x: colX(0), y: centerY, label: isNarrow ? 'PC' : 'あなたのPC', color: '#0071BC' },
                 router1: { x: colX(1), y: centerY, label: 'ルーター', color: '#0f766e' },
                 isp: { x: colX(2), y: centerY, label: 'ISP', color: '#b45309' },
-                dns: { x: colX(3), y: centerY + branchY, label: isNarrow ? 'DNS' : 'DNS', color: '#4338ca' },
-                server: { x: colX(3), y: centerY - branchY, label: '目的地', color: '#15803d' }
+                dns: { x: colX(3), y: centerY + branchY, label: 'DNS', fullLabel: this.dns, color: '#4338ca' },
+                server: { x: colX(3), y: centerY - branchY, label: '目的地', fullLabel: this.destination, color: '#15803d' }
             };
 
             this.nodes ??= {};
@@ -370,11 +378,20 @@ class NetworkVisualizer {
         await this.animatePacketAlongRoute([...route].reverse(), '#68d391', 800);
     }
 
-    async animateTraceroute({ route: routeData, replies }) {
+    async animateTraceroute({ route: routeData, hops }, forwarding = false) {
         const generation = this.generation;
         for (let i = 0; i < routeData.length && generation === this.generation; i++) {
-            await this.animateTracerouteHop(i, routeData, NetworkVisualizer.MS_PER_SEGMENT, replies[i]);
+            this.replayBtn.textContent = `再生を止める（${i + 1}/${routeData.length}）`;
+            this.onStep?.('path', i);
+            if (forwarding) await this.forward(i, routeData);
+            else await this.animateTracerouteHop(i, routeData, undefined, hops[i].time !== null);
         }
+    }
+
+    // route は同じパケットを隣の機器へ渡す。traceroute は毎回PCから調べる。
+    async forward(index, route) {
+        const nodes = this.setupRoute(route);
+        await this.animatePacketAlongRoute(nodes.slice(index, index + 2), '#ffd666', 550);
     }
 
     // ルート設定（動的ノード生成と描画）

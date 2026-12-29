@@ -296,3 +296,63 @@ test('公園は名前でもIPでも同じ例を順に試せる。中止しても
     assert.equal(lines.ok, true);
   }
 });
+
+test('PC設定にあるゲートウェイと中継機器で経路を打ち切り、転送先を重複させない', async () => {
+  const sim = createSimulator();
+  for (const [target, expected] of [['192.168.1.1', ['192.168.1.1']], ['10.0.0.1', ['192.168.1.1', '10.0.0.1']]]) {
+    for (const cmd of ['route', 'tracert', 'ping']) {
+      const lines = await sim.execute(cmd + ' ' + target);
+      const head = lines.find(r => r.tracerouteHeader || r.pingHeader);
+      assert.deepEqual((head.tracerouteHeader || head.pingHeader).routes.map(h => h.ip), expected);
+      if (cmd === 'route') {
+        const decisions = lines.filter(r => r.hopData);
+        assert.equal(decisions[0].hopData.dest, target === '10.0.0.1' ? '10.0.0.0/8' : target);
+        assert.doesNotMatch(decisions[0].text, /外部網|デフォルト/);
+      }
+      if (cmd === 'ping') assert.equal(lines.find(r => r.pingStep).pingStep.ttl, 65 - expected.length);
+    }
+  }
+});
+
+test('経路表の選択と転送する区間が一致する。未登録の直接指定に架空の成功を付けない', async () => {
+  const sim = createSimulator();
+  const lines = await sim.execute('route library.example');
+  assert.deepEqual(lines.filter(l => l.hopData).map(l => [l.hopData.dest, l.hopData.ip]), [
+    ['0.0.0.0/0', '192.168.1.1'], ['0.0.0.0/0', '10.0.0.1'], ['192.0.2.0/24', '192.0.2.2']
+  ]);
+  for (const ip of ['192.168.1.100', '203.0.113.199']) {
+    for (const cmd of ['route', 'ping', 'traceroute']) {
+      const result = await sim.execute(cmd+' '+ip);
+      assert.equal(result.some(r => r.pingStep || r.hopData), false);
+      assert.match(result.at(-1).text, /自分のPC|教材に.*登録/);
+    }
+  }
+});
+
+test('経路の途中の応答なしと、最後の応答なしを区別し、表の数値は記録どおりにする', async () => {
+  const sim = createSimulator();
+  for (const [target,index] of [['library.example',1], ['192.0.2.2',1], ['quiet.example',2]]) {
+    const result = await sim.execute('traceroute ' + target);
+    const hops = result.filter(r => r.hopData);
+    assert.equal(hops.length, 3);
+    assert.deepEqual(hops[index].hopData.times, [null, null, null]);
+    assert.equal(hops[index].hopData.ip, null);
+    for (const [i,r] of hops.entries()) {
+      if (i !== index) assert.deepEqual(r.hopData.times, [...r.text.matchAll(/([0-9.]+) ms/g)].map(m => m[1]));
+    }
+    assert.equal(hops.at(-1).hopData.ip, index === 1 ? '192.0.2.2' : null);
+  }
+});
+
+test('同じIPなら名前の別表記だけでpingの往復時間は変わらない', async () => {
+  const sim = createSimulator();
+  const rand = Math.random;
+  try {
+    Math.random = () => 0.5;
+    const results = [];
+    for (const name of ['school.example', 'example-school.ac.jp', '192.0.2.1']) {
+      results.push((await sim.execute('ping '+name)).at(-1).pingRecord.average);
+    }
+    assert.deepEqual(results, ['19.0', '19.0', '19.0']);
+  } finally { Math.random = rand; }
+});

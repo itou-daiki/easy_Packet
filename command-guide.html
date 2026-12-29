@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
-    <link rel="stylesheet" href="style.css?v=20261230">
+    <link rel="stylesheet" href="style.css?v=20261230c">
 </head>
 <body class="guide">
     <header class="header">
@@ -83,14 +83,15 @@
 
             <h3>出力の見方</h3>
             <ul>
-                <li><strong>icmp_seq</strong> はパケットの連番です。0〜3が表の1〜4回目に対応します。</li>
+                <li><strong>icmp_seq</strong> の0〜3は別々に送った4回の番号です。1つのデータを4分割したものではありません。</li>
+                <li><strong>56 data bytes</strong> はデータ部分の大きさです。応答の64 bytesには、ICMPのヘッダー8バイトも含みます。</li>
                 <li><strong>ttl (Time To Live):</strong> パケットが通過できる残りのホップ数</li>
                 <li><strong>time</strong> は送信から応答までの往復時間です。1 ms は千分の1秒です。名前解決の時間は含みません。</li>
             </ul>
 
             <div class="tip">
                 <h4>応答時間の比べ方</h4>
-                <p>「もう一度測る」で同じIPアドレスの前回と今回を比べます。「図を再生」は同じ結果を見直す操作です。再生や途中で中止した分は比較表に加わりません。</p>
+                <p>「記録を見返す」で開始時刻とコマンドを選ぶと、その時点までに同じIPアドレスに対して完了した直近2件を比べられます。「図を再生」で記録は増えません。「もう一度測る」は新しい試行です。</p>
                 <p>例えば、4回の値が15、17、19、21 ms なら最長と最短の差は6 ms、平均は18 ms です。次の4回の平均が19 ms なら「平均が1 ms長くなった」と言えます。この差だけで混雑や経路の変更は断定できません。</p>
             </div>
 
@@ -120,7 +121,7 @@
             <div class="syntax">traceroute ドメイン名</div>
 
             <h3>説明</h3>
-            <p>tracerouteは、教材のPCから目的地のサーバーまで、パケットがどのような経路（ルーター）を通って到達するかを表示するコマンドです。インターネットは複数のルーターを経由して通信しており、その「道のり」を可視化できます。</p>
+            <p>traceroute は、PCから何番目の機器まで応答を確認できるかを順に調べます。図では各行の3回分を1つの動きにまとめています。</p>
 
             <div class="example">
                 <h4>正しい例</h4>
@@ -137,7 +138,7 @@
 
             <div class="tip">
                 <h4>経路の読み方</h4>
-                <p>school.example では、PCから順にルーター、ISPの機器、目的地の3ホップです。図は教材で設定した経路を示します。記録の「*」はその試行で時間内に応答がなかった印です。</p>
+                <p>library.example の2番目は「*」で、時間内に応答がありません。3番目の目的地からは応答があります。この記録から2番目の機器のIPや、返事がなかった理由は分かりません。</p>
             </div>
 
             <div class="warning">
@@ -236,7 +237,7 @@
 
             <div class="tip">
                 <h4>traceroute とのつながり</h4>
-                <p><code>traceroute school.example</code> で見えた経由ルーターが、それぞれ「なぜ次のルーターを選んだのか」を <code>route school.example</code> の経路表から確認できます。</p>
+                <p><code>route school.example</code> では教材の経路表で宛先に合う行を選び、同じパケットを順に渡します。<code>traceroute</code> で観察できるのは各回の応答です。相手側の経路表までは読み取れません。</p>
             </div>
         </div>
 
@@ -259,7 +260,7 @@
             <div class="syntax">clear</div>
 
             <h3>説明</h3>
-            <p>コンソールと比較表を消します。「消した記録を戻す」で直前の記録を復元できます。保持できるのはこのページを開いている間の直近500行です。ページを閉じる前に「通信記録を保存」で表示中の記録と直近の ping の比較を保存できます。</p>
+            <p>「消した記録を戻す」で直前の記録を復元できます。「通信記録を保存」は直近500行と選択中の比較をテキストに保存します。保存後、次の実行または消去まで、同じタブを再読み込みすると保存時の図と表も戻ります。タブを閉じた後はテキストを見返してください。</p>
         </div>
     </main>
 <footer style="padding:12px 6px;text-align:center;font-size:12px;line-height:1.5">Created by Dit-Lab,(Daiki ITO)</footer>

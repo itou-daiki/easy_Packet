@@ -7,10 +7,12 @@ class EasyPacketApp {
         this.consoleOutput = document.getElementById('console-output');
         this.consoleInput = document.getElementById('console-input');
         this.readings = document.getElementById('reading') ? new PacketReadings(this.consoleOutput) : null;
+        this.visualizer.onStep = (kind, index) => this.readings?.markStep(kind, index);
         this.runBtn = document.getElementById('run-btn');
         this.abortBtn = document.getElementById('abort-btn');
         this.defaultPlaceholder = this.consoleInput ? this.consoleInput.placeholder : '';
         this.commandHistory = [];
+        this.serial = 0;
         this.historyDraft = '';
         this.clearedLines = [];
         this.historyIndex = -1;
@@ -21,23 +23,24 @@ class EasyPacketApp {
         this.setupEventListeners();
 
         // ウェルカムメッセージ
-        this.printWelcome();
+        if (!this.readings?.restore(this)) this.printWelcome();
     }
 
     setupEventListeners() {
         this.saveLog = document.getElementById('save-log');
         this.restoreLog = document.getElementById('restore-log');
+        this.readings?.review.addEventListener('change', () => {
+            this.readings.present(Number(this.readings.review.value), this.visualizer, true);
+        });
         this.restoreLog?.addEventListener('click', () => {
             if (this.isExecuting || !this.clearedLines.length) return;
-            // 消去後に別の宛先を調べていれば、その比較を優先する。
-            const ip = this.consoleOutput.childElementCount ? this.readings?.selectedIp : this.clearedIp;
+            const id = this.consoleOutput.childElementCount ? this.readings?.current?.id : this.clearedId;
             this.consoleOutput.prepend(...this.clearedLines);
             this.clearedLines = [];
             this.updateRestore();
             this.saveLog.disabled = false;
-            this.readings?.compare(ip);
-            this.scrollToBottom();
-            this.consoleOutput.focus();
+            this.readings?.present(id, this.visualizer, true);
+            this.consoleOutput.focus({ preventScroll: true });
         });
         this.saveLog?.addEventListener('click', () => {
             const link = document.createElement('a');
@@ -47,6 +50,7 @@ class EasyPacketApp {
             ], {type: 'text/plain;charset=utf-8'}));
             link.download = '通信実習.txt';
             link.click();
+            this.readings.remember(this.simulator.parkRun);
             setTimeout(() => URL.revokeObjectURL(link.href), 3000);
         });
         this.runBtn?.addEventListener('click', () => this.executeCommand());
@@ -126,6 +130,7 @@ class EasyPacketApp {
 
     setControlsLocked(locked) {
         if (this.restoreLog) this.restoreLog.disabled = locked;
+        if (this.readings) this.readings.review.disabled = locked;
         if (this.runBtn) this.runBtn.disabled = locked;
         if (this.consoleInput) {
             this.consoleInput.readOnly = locked;
@@ -201,22 +206,15 @@ class EasyPacketApp {
         const parts = commandLine.split(/\s+/);
         const cmd = parts[0].toLowerCase();
         const domain = (parts[1] || '').toLowerCase();
-        const previousIp = this.readings?.selectedIp;
-
-        this.readings?.show({
-            nslookup: '名前解決　DNSにIPアドレスを問い合わせています。',
-            ping: '応答時間　送信してから返事が届くまでの時間を調べます。',
-            traceroute: '経路　PCに近い機器から順にたどります。'
-        }[cmd]);
-        let hasError = false;
-        let errorMessage = '';
-        let lookupFailed = false;
-        let routeData = null;
-        const replies = [];
-        let pingRecord;
-        let pingIp;
+        const previousId = this.readings?.current?.id;
+        const type = cmd === 'tracert' ? 'traceroute' : cmd;
+        const trial = {
+            id: ++this.serial, time: new Date().toTimeString().slice(0, 8),
+            command: commandLine, type, domain, hops: []
+        };
+        this.readings?.begin(type);
+        let cleared = false;
         const finishedSteps = [];
-        let resolvedIp;
 
         try {
             // ストリーミング実行: 1行受け取るたびに即時描画・アニメーション同期
@@ -224,40 +222,40 @@ class EasyPacketApp {
                 if (this.isAborted) break;
 
                 if (result.type === 'clear') {
-                    this.clearConsole(previousIp);
+                    this.clearConsole(previousId);
+                    cleared = true;
                     continue;
                 }
 
-                if (result.type === 'error' || result.failed) {
-                    hasError = true;
-                    if (result.lookupFailed) lookupFailed = true;
-                    if (!errorMessage && result.type === 'error') errorMessage = result.text;
+                if (result.type === 'error' && !trial.error) trial.error = result.text;
+                if (result.type === 'command') {
+                    result.text += `　#${trial.id} ${trial.time}`;
+                    if (type === 'nslookup') await this.visualizer.animateNslookup();
                 }
-
+                if (result.dns) trial.dns = result.dns;
                 const header = result.tracerouteHeader || result.pingHeader;
                 if (header) {
-                    pingIp = result.pingHeader?.ip;
-                    routeData = header.routes;
-                    this.visualizer.setupRoute(routeData);
+                    trial.ip = header.ip;
+                    trial.route = header.routes;
+                    this.visualizer.setupRoute(trial.route);
                 }
                 if (result.hopData) {
-                    const replied = cmd !== 'route' && result.hopData.time !== null;
-                    replies.push(replied);
-                    await this.visualizer.animateTracerouteHop(result.hopIndex, routeData, undefined, replied);
+                    if (type === 'route') await this.visualizer.forward(result.hopIndex, trial.route);
+                    else await this.visualizer.animateTracerouteHop(result.hopIndex, trial.route, undefined, result.hopData.time !== null);
                 }
                 if (result.pingStep) {
-                    await this.visualizer.animatePingStep(routeData, result.pingStep.time !== null);
+                    await this.visualizer.animatePingStep(trial.route, result.pingStep.time !== null);
                 }
-                if (result.resolvedIp) resolvedIp = result.resolvedIp;
-                if (result.pingRecord) pingRecord = result.pingRecord;
-                if (result.type === 'command' && cmd === 'nslookup') {
-                    await this.visualizer.animateNslookup();
-                }
+                if (result.resolvedIp) trial.ip = result.resolvedIp;
 
                 if (this.isAborted) break;
                 // コンソールに行を出力（即座に描画）
                 this.printLine(result);
                 if (result.pingStep) finishedSteps.push(result.pingStep);
+                if (result.hopData) trial.hops.push(result.hopData);
+                if (result.pingRecord) {
+                    trial.ping = { ...result.pingRecord, id: trial.id, time: trial.time };
+                }
                 this.scrollToBottom();
 
                 // コマンド行以外は、スムーズな描画と中断検知のために極短い遅延を挟む
@@ -266,39 +264,9 @@ class EasyPacketApp {
                 }
             }
 
-            if (!this.isAborted && hasError) {
-                this.visualizer.executeAnimation({ type: cmd, failed: true });
-                this.readings?.show(errorMessage, '', lookupFailed ? 'retry' : '');
-            } else if (!this.isAborted) {
-                if (replies.length) {
-                    this.visualizer.enableReplay({ type: 'traceroute', route: routeData, replies });
-                    const message = cmd === 'route'
-                        ? '転送判断　各機器の経路表で、次に渡す相手を確認します。'
-                        : replies.includes(false)
-                            ? '経路　＊は時間内に応答がなかった箇所です。図は教材の想定経路です。'
-                            : `経路　${domain} まで${replies.length}ホップ。各行の時間はPCとその機器との往復です。`;
-                    this.readings?.show(message, domain, cmd);
-                    this.readings?.compare(routeData.at(-1).ip);
-                } else if (pingRecord) {
-                    this.visualizer.enableReplay({ type: cmd, route: routeData, times: pingRecord.times });
-                    const target = domain === pingRecord.ip ? 'IPアドレスを直接指定' : domain;
-                    const { received, times } = pingRecord;
-                    let message = `${target}　time は送信から応答までの往復時間です。`;
-                    if (!received) {
-                        message = `${target}　${domain === pingRecord.ip ? '指定したIPから返事が届きません。' : '名前解決は成功しました。'}`;
-                    } else if (received < times.length) {
-                        message = `${target}　${times.length}回中${received}回が応答。平均は${received}回分。`;
-                    }
-                    this.readings?.show(message, domain, cmd);
-                    this.readings?.compare(pingRecord.ip);
-                } else if (resolvedIp) {
-                    this.visualizer.enableReplay({ type: cmd });
-                    this.readings?.show(`名前解決　${domain} → ${resolvedIp}。DNSからの回答です。相手の応答は ping で確かめます。`, domain, cmd);
-                    this.readings?.compare(resolvedIp);
-                }
-            }
+            if (!this.isAborted && trial.error) this.visualizer.executeAnimation({ type, failed: true });
         } catch (error) {
-            this.readings?.show('実行を完了できませんでした。もう一度試してください。');
+            trial.error = '実行を完了できませんでした。もう一度試してください。';
             console.error('コマンド実行中にエラーが発生しました:', error);
             this.printLine({ type: 'error', text: `予期せぬエラーが発生しました: ${error.message || error}` });
         } finally {
@@ -307,12 +275,17 @@ class EasyPacketApp {
             if (this.isAborted) {
                 const count = finishedSteps.length;
                 const received = finishedSteps.filter(step => step.time !== null).length;
-                const message = pingIp
+                const message = type === 'ping' && trial.ip
                     ? `${domain} を中止。全4回のうち結果が出たのは${count}回（応答${received}回、時間切れ${count - received}回）。中止分は集計しません。`
                     : 'コマンドの実行を中止しました。';
                 this.printLine({ type: 'warning', text: message });
-                this.readings?.show(message);
-                if (pingIp) this.readings?.compare(pingIp);
+                trial.stopped = message;
+                delete trial.ping;
+            }
+            if (!cleared && this.readings) {
+                // 試行と最後の出力行を一緒に保持し、消去・復元・行数制限でずれないようにする。
+                this.consoleOutput.lastElementChild.trial = trial;
+                this.readings.present(trial.id, this.visualizer);
             }
             if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.scrollToBottom();
@@ -325,7 +298,18 @@ class EasyPacketApp {
     printLine(result) {
         const line = document.createElement('div');
         line.className = `console-line ${result.type}`;
-        line.textContent = result.text;
+        const { type, text, addressRole, columns, selected } = result;
+        line.entry = { type, text, addressRole, columns, selected };
+        line.textContent = text;
+        if (columns) {
+            line.classList.add('columns');
+            if (selected) line.classList.add('chosen');
+            line.replaceChildren(...columns.map(value => {
+                const span = document.createElement('span');
+                span.textContent = value;
+                return span;
+            }));
+        }
         if (result.addressRole) {
             const role = document.createElement('span');
             role.className = 'address-role';
@@ -333,7 +317,6 @@ class EasyPacketApp {
             line.append('  ', role);
         }
 
-        if (result.pingRecord) line.pingRecord = result.pingRecord;
         if (result.pingStep?.time) {
             line.title = 'TTLは、パケットが通過できる残りのホップ数を表します。';
         }
@@ -354,10 +337,10 @@ class EasyPacketApp {
         this.consoleOutput.scrollTop = this.consoleOutput.scrollHeight;
     }
 
-    clearConsole(previousIp) {
+    clearConsole(previousId) {
         if (this.consoleOutput.childElementCount) {
             this.clearedLines = Array.from(this.consoleOutput.children);
-            this.clearedIp = previousIp;
+            this.clearedId = previousId;
             this.updateRestore();
         }
         this.consoleOutput.textContent = '';
