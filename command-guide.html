@@ -2,23 +2,25 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <script src="dit-theme.js?v=20261231a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>コマンド解説 - easyPacket</title>
-    <link rel="stylesheet" href="style.css?v=20261230d">
+    <link rel="icon" type="image/svg+xml" href="dit-favicon.svg">
+    <link rel="stylesheet" href="style.css?v=20261231a">
+    <link rel="stylesheet" href="dit-chrome.css?v=20261231a">
 </head>
 <body class="guide">
     <header class="header">
+        <a data-dit-logo href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.svg" alt="Dit-Lab."></a>
         <div class="brand">
-            <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8 22V11a4 4 0 0 1 4-4h23M29 2l6 5-6 5M40 26v11a4 4 0 0 1-4 4H13m6 5-6-5 6-5"/>
-                <rect x="12" y="15" width="24" height="18" rx="3" fill="var(--dit-selected)"/>
-                <path d="m13 17 11 8 11-8"/><circle cx="8" cy="24" r="3" fill="currentColor"/><circle cx="40" cy="24" r="3" fill="currentColor"/>
-            </svg>
             <h1>easyPacket</h1>
-            <p>コマンド解説ガイド</p>
+            <a data-dit-credit="header" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
         </div>
-        <a class="back-link" href="index.html">アプリに戻る</a>
-        <a class="dit-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.png" alt="DIT-Lab"></a>
+        <div class="page-links">
+            <p>コマンド解説ガイド</p>
+            <a class="back-link" href="index.html">アプリを開く</a>
+        </div>
+        <button type="button" data-dit-theme-toggle aria-label="ダークモード" aria-pressed="false"></button>
     </header>
     <main>
         <p>すべて教材内の模擬データです。実際の通信や実測は行いません。動きを追えるよう、図の再生時間と表示する往復時間は別にしています。</p>
@@ -268,6 +270,26 @@
             <p>「消した記録を戻す」で直前の記録を復元できます。「通信記録を保存」は直近500行と選択中の比較をテキストに保存します。保存後、次の実行または消去まで、同じタブを再読み込みすると保存時の図と表も戻ります。タブを閉じた後はテキストを見返してください。</p>
         </div>
     </main>
-<footer style="padding:12px 6px;text-align:center;font-size:12px;line-height:1.5">Created by Dit-Lab,(Daiki ITO)</footer>
+    <footer>
+        <a data-dit-credit="footer" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
+    </footer>
+    <script>
+        // 実習から別タブで開いた解説だけを閉じ、元の入力と試行を保つ。
+        const back = document.querySelector('.back-link');
+        const from = document.referrer && new URL(document.referrer);
+        if (from && from.origin === location.origin && history.length === 1 &&
+            [new URL('.', location).pathname, new URL(back.href).pathname].includes(from.pathname)) {
+            back.textContent = '実習に戻る';
+            back.addEventListener('click', event => {
+                event.preventDefault();
+                window.close();
+                // ブラウザーがタブを閉じられない場合も、空の実習に移動しない。
+                if (!window.closed) {
+                    back.textContent = 'アプリを開く';
+                    document.querySelector('.page-links p').textContent = '元のタブで実習を続けられます';
+                }
+            }, { once: true });
+        }
+    </script>
 </body>
 </html>

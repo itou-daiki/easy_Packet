@@ -2,23 +2,25 @@
 <html lang="ja">
 <head>
     <meta charset="UTF-8">
+    <script src="dit-theme.js?v=20261231a"></script>
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261230e">
+    <link rel="icon" type="image/svg+xml" href="dit-favicon.svg">
+    <link rel="stylesheet" href="style.css?v=20261231a">
+    <link rel="stylesheet" href="dit-chrome.css?v=20261231a">
 </head>
 <body>
     <header class="header">
+        <a data-dit-logo href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.svg" alt="Dit-Lab."></a>
         <div class="brand">
-            <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M8 22V11a4 4 0 0 1 4-4h23M29 2l6 5-6 5M40 26v11a4 4 0 0 1-4 4H13m6 5-6-5 6-5"/>
-                <rect x="12" y="15" width="24" height="18" rx="3" fill="var(--dit-selected)"/>
-                <path d="m13 17 11 8 11-8"/><circle cx="8" cy="24" r="3" fill="currentColor"/><circle cx="40" cy="24" r="3" fill="currentColor"/>
-            </svg>
             <h1>easyPacket</h1>
-            <p>ネットワーク学習シミュレーター</p>
+            <a data-dit-credit="header" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
         </div>
-        <a class="guide-link" href="command-guide.html" target="_blank" rel="noopener" aria-label="コマンド解説ガイド"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span>コマンド解説</span></a>
-        <a class="dit-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.png" alt="DIT-Lab"></a>
+        <div class="page-links">
+            <p>ネットワーク学習<span>シミュレーター</span></p>
+            <a class="guide-link" href="command-guide.html" target="_blank" rel="noopener" aria-label="コマンド解説ガイド（新しいタブで開く）"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg>コマンド解説</a>
+        </div>
+        <button type="button" data-dit-theme-toggle aria-label="ダークモード" aria-pressed="false"></button>
     </header>
 
     <main class="container">
@@ -161,12 +163,14 @@
         </details>
     </section>
 
-    <footer>Created by Dit-Lab,(Daiki ITO)</footer>
+    <footer>
+        <a data-dit-credit="footer" href="https://dit-lab.jp/profile/" target="_blank" rel="noopener noreferrer">Created by Dit-Lab,(Daiki ITO)</a>
+    </footer>
 
-    <script src="data.js?v=20261230e"></script>
-    <script src="simulator.js?v=20261230e"></script>
-    <script src="visualizer.js?v=20261230e"></script>
-    <script src="observations.js?v=20261230e"></script>
-    <script src="app.js?v=20261230e"></script>
+    <script src="data.js?v=20261231a"></script>
+    <script src="simulator.js?v=20261231a"></script>
+    <script src="visualizer.js?v=20261231a"></script>
+    <script src="observations.js?v=20261231a"></script>
+    <script src="app.js?v=20261231a"></script>
 </body>
 </html>

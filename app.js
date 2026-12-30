@@ -125,7 +125,7 @@ class EasyPacketApp {
             });
         });
 
-        // 回転や配色の変更を次の描画に反映する。連続した通知は1フレームにまとめる。
+        // 回転に伴うサイズ変更は1フレームにまとめる。
         let followLog = true;
         const output = this.consoleOutput;
         output.addEventListener?.('scroll', () => {
@@ -147,7 +147,8 @@ class EasyPacketApp {
             new ResizeObserver(resize).observe(wrapper);
         }
         window.addEventListener('resize', resize);
-        window.matchMedia?.('(prefers-color-scheme: dark)').addEventListener('change', resize);
+        // 配色だけが変わる場合は、選択中の経路と再生位置を保って描き直す。
+        window.addEventListener('dit-theme-change', () => this.visualizer.requestFrame());
     }
 
     setControlsLocked(locked) {

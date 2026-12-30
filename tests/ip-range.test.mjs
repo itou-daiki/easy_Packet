@@ -171,28 +171,30 @@ test("simulator.js 内にランダムIP生成や禁止された実在組織IPが
   );
 });
 
-test("index.html に外部CDNや外部リソースへの依存（http/https）が1件も存在しないこと", () => {
-  const indexHtml = fs.readFileSync(path.resolve("index.html"), "utf-8");
-  
-  // link / script / img タグ等で http:// または https:// が含まれていないこと
-  const assets = indexHtml.replace(/<a\s[^>]*href="https:\/\/dit-lab\.jp\/"[^>]*>/g, '');
-  const urlMatches = assets.match(/https?:\/\/[^\s"'`<>]+/g) || [];
-  assert.equal(
-    urlMatches.length,
-    0,
-    `index.html に外部URL参照が残っています: ${urlMatches.join(', ')}`
-  );
-
-  // cdnjs への参照が完全に排除されていること
-  assert.equal(
-    indexHtml.includes("cdnjs.cloudflare.com"),
-    false,
-    "index.html に cdnjs.cloudflare.com への参照が残っています"
-  );
-});
+for (const file of ["index.html", "command-guide.html"]) {
+  test(`${file} の外部参照はロゴと上下の制作リンクだけであること`, () => {
+    const html = fs.readFileSync(path.resolve(file), "utf-8");
+    // 解説本文には入力間違いのURL例がある。タグとスクリプトはすべて検査する。
+    const source = file === "index.html" ? html
+      : html.match(/<script\b[^>]*>[\s\S]*?<\/script>|<[^>]+>/gi).join("\n");
+    const links = [];
+    const assets = source.replace(/<a\s[^>]*>/gi, tag =>
+      tag.replace(/\shref="(https?:\/\/[^"]+)"/i, (_, url) => {
+        links.push(url);
+        return "";
+      })
+    );
+    assert.deepEqual(links, [
+      "https://dit-lab.jp/",
+      "https://dit-lab.jp/profile/",
+      "https://dit-lab.jp/profile/"
+    ]);
+    assert.doesNotMatch(assets, /https?:\/\/|["']\/\/|cdnjs\.cloudflare\.com/i);
+  });
+}
 
 test("すべての配布JSファイルに外部API/ドメインへのリクエストURLが存在しないこと", () => {
-  const jsFiles = ["data.js", "simulator.js", "visualizer.js", "app.js"];
+  const jsFiles = fs.readdirSync(".").filter(file => file.endsWith(".js"));
   for (const file of jsFiles) {
     const content = fs.readFileSync(path.resolve(file), "utf-8");
     // http:// または https:// で外部リクエストを送るURL（コメントや例示を除く実コード）を検出

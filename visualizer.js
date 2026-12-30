@@ -240,8 +240,8 @@ class NetworkVisualizer {
         const label = nodes.map(n => [n.label, n.ip].filter(Boolean).join(' ')).join(' → ');
         if (this.canvas.getAttribute('aria-label') !== label) this.canvas.setAttribute('aria-label', label);
         this.ctx.lineJoin = this.ctx.lineCap = 'round';
-        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-        const send = dark ? '#84c5ff' : '#075bb8';
+        const dark = document.documentElement.dataset.theme === 'dark';
+        const send = dark ? '#91caff' : '#075bb8';
         const reply = dark ? '#70e5c5' : '#00766a';
         for (let i = 1; i < nodes.length; i++) {
             const left = nodes[i-1].x + this.size / 2;
