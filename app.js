@@ -6,7 +6,7 @@ class EasyPacketApp {
         this.visualizer = new NetworkVisualizer('network-canvas');
         this.consoleOutput = document.getElementById('console-output');
         this.consoleInput = document.getElementById('console-input');
-        this.readings = document.getElementById('reading') ? new PacketReadings(this.consoleOutput) : null;
+        this.readings = document.getElementById('reading') ? new PacketReadings(this.consoleOutput, this.visualizer) : null;
         this.visualizer.onStep = (kind, index) => this.readings?.markStep(kind, index);
         this.runBtn = document.getElementById('run-btn');
         this.abortBtn = document.getElementById('abort-btn');
@@ -34,13 +34,17 @@ class EasyPacketApp {
         });
         this.restoreLog?.addEventListener('click', () => {
             if (this.isExecuting || !this.clearedLines.length) return;
-            const id = this.consoleOutput.childElementCount ? this.readings?.current?.id : this.clearedId;
+            const { id, step } = this.consoleOutput.childElementCount ? this.readings.view() : this.clearedView;
             this.consoleOutput.prepend(...this.clearedLines);
             this.clearedLines = [];
             this.updateRestore();
             this.saveLog.disabled = false;
-            this.readings?.present(id, this.visualizer, true);
-            this.consoleOutput.focus({ preventScroll: true });
+            this.readings.present(id, this.visualizer, true);
+            if (step != null && this.readings.current?.id === id) this.readings.inspect(id, step, false);
+            if (this.readings.current) {
+                this.readings.review.focus({ preventScroll: true });
+                document.querySelector('.visualization-area').scrollIntoView({ block: 'start' });
+            } else this.consoleOutput.focus({ preventScroll: true });
         });
         this.saveLog?.addEventListener('click', () => {
             const link = document.createElement('a');
@@ -96,10 +100,7 @@ class EasyPacketApp {
             button.addEventListener('click', () => {
                 if (this.isExecuting) return;
                 const cmd = button.dataset.cmd || button.dataset.next;
-                if (window.matchMedia?.('(max-width: 760px)').matches) {
-                    document.querySelector('.visualization-area').scrollIntoView({ block: 'start' });
-                }
-                this.executeCommand(cmd);
+                this.executeCommand(cmd, button === this.readings?.ping ? this.readings.compareId : undefined);
             });
         });
 
@@ -178,7 +179,7 @@ class EasyPacketApp {
         this.scrollToBottom();
     }
 
-    async executeCommand(preset) {
+    async executeCommand(preset, compareId) {
         const commandLine = (preset ?? this.consoleInput.value).trim();
         if (this.isExecuting) return;
         if (!commandLine) {
@@ -206,13 +207,23 @@ class EasyPacketApp {
         const parts = commandLine.split(/\s+/);
         const cmd = parts[0].toLowerCase();
         const domain = (parts[1] || '').toLowerCase();
-        const previousId = this.readings?.current?.id;
+        const previousView = this.readings?.view();
         const type = cmd === 'tracert' ? 'traceroute' : cmd;
         const trial = {
             id: ++this.serial, time: new Date().toTimeString().slice(0, 8),
             command: commandLine, type, domain, hops: []
         };
-        this.readings?.begin(type);
+        this.readings?.begin(trial);
+        const showResult = this.readings && (['nslookup', 'traceroute', 'route', 'ping'].includes(type)
+            || preset === 'ipconfig');
+        if (showResult) {
+            const work = document.querySelector('.visualization-area');
+            // 画面が切り替わっても、キーボードだけで中止・履歴へ進めるようにする。
+            this.abortBtn.focus({ preventScroll: true });
+            if (window.matchMedia('(max-width: 760px)').matches || work.getBoundingClientRect().top < 0) {
+                work.scrollIntoView({ block: 'start' });
+            }
+        }
         let cleared = false;
         const finishedSteps = [];
 
@@ -222,7 +233,7 @@ class EasyPacketApp {
                 if (this.isAborted) break;
 
                 if (result.type === 'clear') {
-                    this.clearConsole(previousId);
+                    this.clearConsole(previousView);
                     cleared = true;
                     continue;
                 }
@@ -237,13 +248,16 @@ class EasyPacketApp {
                 if (header) {
                     trial.ip = header.ip;
                     trial.route = header.routes;
+                    this.readings?.flow(trial);
                     this.visualizer.setupRoute(trial.route);
                 }
                 if (result.hopData) {
+                    this.readings?.flow(trial, result.hopIndex, result.hopData);
                     if (type === 'route') await this.visualizer.forward(result.hopIndex, trial.route);
                     else await this.visualizer.animateTracerouteHop(result.hopIndex, trial.route, undefined, result.hopData.time !== null);
                 }
                 if (result.pingStep) {
+                    this.readings?.flow(trial, result.pingStep.seq, result.pingStep);
                     await this.visualizer.animatePingStep(trial.route, result.pingStep.time !== null);
                 }
                 if (result.resolvedIp) trial.ip = result.resolvedIp;
@@ -254,7 +268,7 @@ class EasyPacketApp {
                 if (result.pingStep) finishedSteps.push(result.pingStep);
                 if (result.hopData) trial.hops.push(result.hopData);
                 if (result.pingRecord) {
-                    trial.ping = { ...result.pingRecord, id: trial.id, time: trial.time };
+                    trial.ping = { ...result.pingRecord, id: trial.id, time: trial.time, compareId };
                 }
                 this.scrollToBottom();
 
@@ -289,7 +303,9 @@ class EasyPacketApp {
             }
             if (this.saveLog) this.saveLog.disabled = !this.consoleOutput.childElementCount;
             this.scrollToBottom();
-            if (this.consoleInput && (!preset || !window.matchMedia?.('(pointer: coarse)').matches)) {
+            if (showResult && (preset || window.matchMedia('(max-width: 760px)').matches)) {
+                this.readings.review.focus({ preventScroll: true });
+            } else if (this.consoleInput && (!preset || !window.matchMedia?.('(pointer: coarse)').matches)) {
                 this.consoleInput.focus({ preventScroll: true });
             }
         }
@@ -337,13 +353,14 @@ class EasyPacketApp {
         this.consoleOutput.scrollTop = this.consoleOutput.scrollHeight;
     }
 
-    clearConsole(previousId) {
+    clearConsole(previousView) {
         if (this.consoleOutput.childElementCount) {
             this.clearedLines = Array.from(this.consoleOutput.children);
-            this.clearedId = previousId;
+            this.clearedView = previousView;
             this.updateRestore();
         }
         this.consoleOutput.textContent = '';
+        this.readings?.present(null, this.visualizer);
         this.visualizer.clearPackets();
     }
 

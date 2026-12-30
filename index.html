@@ -4,51 +4,81 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261230c">
+    <link rel="stylesheet" href="style.css?v=20261230d">
 </head>
 <body>
     <header class="header">
-        <div>
+        <div class="brand">
+            <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M8 22V11a4 4 0 0 1 4-4h23M29 2l6 5-6 5M40 26v11a4 4 0 0 1-4 4H13m6 5-6-5 6-5"/>
+                <rect x="12" y="15" width="24" height="18" rx="3" fill="var(--dit-selected)"/>
+                <path d="m13 17 11 8 11-8"/><circle cx="8" cy="24" r="3" fill="currentColor"/><circle cx="40" cy="24" r="3" fill="currentColor"/>
+            </svg>
             <h1>easyPacket</h1>
             <p>ネットワーク学習シミュレーター</p>
         </div>
-        <a class="guide-link" href="command-guide.html" target="_blank" rel="noopener">コマンド解説ガイド</a>
+        <a class="guide-link" href="command-guide.html" target="_blank" rel="noopener" aria-label="コマンド解説ガイド"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6Q8 3 2 4v15q6-1 10 2 4-3 10-2V4q-6-1-10 2v15"/></svg><span>コマンド解説</span></a>
         <a class="dit-link" href="https://dit-lab.jp/" target="_blank" rel="noopener noreferrer"><img src="dit-lab.png" alt="DIT-Lab"></a>
     </header>
 
     <main class="container">
         <section class="commands-area" aria-labelledby="commands">
-            <h2 id="commands">コマンドを試す</h2>
-            <p>まず名前からIPアドレスを調べ、同じ宛先で応答時間を比べましょう。</p>
+            <h2 id="commands"><b>1</b>コマンドを試す</h2>
+            <p>まずは <code>school.example</code> で名前解決から。</p>
             <div class="command-buttons">
-                <button class="cmd-btn" data-cmd="nslookup school.example">名前からIPアドレスを調べる<code>nslookup school.example</code></button>
-                <button class="cmd-btn" data-cmd="ping school.example">応答時間を比べる<code>ping school.example</code></button>
-                <button class="cmd-btn" data-cmd="traceroute school.example">通過する機器をたどる<code>traceroute school.example</code></button>
-                <button class="cmd-btn" data-cmd="ipconfig">PCの設定を確認する<code>ipconfig</code></button>
-                <button class="cmd-btn" data-cmd="route">PCの経路表を読む<code>route</code></button>
-                <button class="cmd-btn" data-cmd="route school.example">転送先の選び方を見る<code>route school.example</code></button>
+                <button class="cmd-btn" data-cmd="nslookup school.example" aria-label="名前解決　nslookup school.example">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M16 10a6 6 0 1 1-12 0 6 6 0 0 1 12 0Zm-2 5 7 7M8 10h4"/></svg>
+                    名前解決<code>nslookup<span> school.example</span></code>
+                </button>
+                <button class="cmd-btn" data-cmd="ping school.example" aria-label="応答時間　ping school.example">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18l-4-4m4 14H3l4 4M12 7v0"/></svg>
+                    応答時間<code>ping<span> school.example</span></code>
+                </button>
+                <button class="cmd-btn" data-cmd="traceroute school.example" aria-label="経路を追う　traceroute school.example">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 5h9a4 4 0 0 1 0 8H8a3 3 0 0 0 0 6h9M7 5a2 2 0 1 1-4 0 2 2 0 1 1 4 0Zm14 14a2 2 0 1 1-4 0 2 2 0 1 1 4 0Z"/></svg>
+                    経路を追う<code>traceroute<span> school.example</span></code>
+                </button>
+                <button class="cmd-btn" data-cmd="ipconfig" aria-label="PCの設定　ipconfig">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 4h20v13H2zM8 21h8m-4-4v4M6 8l2 2-2 2m5 0h4"/></svg>
+                    PCの設定<code>ipconfig</code>
+                </button>
+                <button class="cmd-btn" data-cmd="route" aria-label="経路表　route">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h18v16H3zM3 9h18M3 14h18M10 9v11"/></svg>
+                    経路表<code>route</code>
+                </button>
+                <button class="cmd-btn" data-cmd="route school.example" aria-label="転送先　route school.example">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20v-6c0-3 2-4 5-4h10m-4-4 4 4-4 4M4 20c0-2 2-3 4-3h2"/></svg>
+                    転送先<code>route<span> school.example</span></code>
+                </button>
             </div>
             <div class="exercise">
-                <h3>宛先を変えて試す</h3>
-                <p>名前は分かった？　返事は届いた？</p>
-                <button class="cmd-btn" data-cmd="ping library.example">図書館の応答を確認する<code>ping library.example</code></button>
-                <button class="cmd-btn" data-cmd="ping park.example">公園の応答を確認する<code>ping park.example</code></button>
-                <button class="cmd-btn" data-cmd="ping quiet.example">応答がない相手<code>ping quiet.example</code></button>
-                <button class="cmd-btn" data-cmd="ping missing.example">教材にない名前<code>ping missing.example</code></button>
+                <h3>別の宛先に ping</h3>
+                <button class="cmd-btn" data-cmd="ping library.example">図書館<code>library.example</code></button>
+                <button class="cmd-btn" data-cmd="ping park.example">公園<code>park.example</code></button>
+                <button class="cmd-btn" data-cmd="ping quiet.example">応答なし<code>quiet.example</code></button>
+                <button class="cmd-btn" data-cmd="ping missing.example">未知の名前<code>missing.example</code></button>
             </div>
         </section>
 
         <section class="visualization-area" aria-label="シミュレーション">
             <div class="network-diagram">
                 <div class="diagram-header">
-                    <h2>通信の模式図</h2>
+                    <h2><b>2</b>通信の流れ</h2>
+                    <button id="abort-btn" style="display: none;">中止 (Esc)</button>
                     <span class="simulation-label">模擬データ・実測なし</span>
                 </div>
-                <label class="review-line" hidden>記録を見返す<span><select id="review"></select></span></label>
+                <div class="trial" hidden>
+                    <strong id="trial-state" role="status">教材の経路例</strong>
+                    <code id="pending"></code>
+                    <label class="review-line" hidden><span>記録を見返す</span><select id="review" aria-label="記録を見返す"></select></label>
+                </div>
                 <div class="canvas-wrapper">
                     <canvas id="network-canvas" width="800" height="250" aria-label="教材の通信の模式図。送信先と応答は下の結果と通信記録で確認できます。"></canvas>
                 </div>
-                <p class="diagram-note">経路は教材の想定です。図の速さは往復時間を表しません。</p>
+                <div class="legend">
+                    <span id="send-key">送信</span><span id="reply-key">応答</span>
+                    <span id="leg-detail" role="status">図の速さと往復時間は別です</span>
+                </div>
             </div>
 
             <div class="observations">
@@ -58,6 +88,7 @@
                     <thead><tr></tr></thead>
                     <tbody></tbody>
                 </table>
+                <p id="comparison-note"></p>
                 <section id="comparison" aria-labelledby="comparison-heading" hidden>
                     <h3 id="comparison-heading"></h3>
                     <p id="ping-source"></p>
@@ -85,9 +116,10 @@
             <div class="console-wrapper">
                 <div class="console-header">
                     <h2>コンソール<span>模擬記録</span></h2>
-                    <button id="abort-btn" style="display: none;">中止 (Esc)</button>
+                    <button type="button" id="save-log" disabled>通信記録を保存</button>
                     <button class="cmd-btn clear" data-cmd="clear">表示を消す</button>
                 </div>
+                <p class="keys" id="saved" role="status"></p>
                 <div class="console-record">
                     <div id="console-output" role="log" aria-label="実行結果" tabindex="0"></div>
                     <button id="restore-log" type="button" hidden>消した記録を戻す</button>
@@ -97,8 +129,7 @@
                     <textarea id="console-input" rows="1" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="例　ping school.example"></textarea>
                     <button id="run-btn">実行</button>
                 </div>
-                <p class="keys"><button type="button" id="save-log" disabled>通信記録を保存</button> Enter で実行　↑ ↓ で履歴　Esc で中止</p>
-                <p class="keys" id="saved" role="status"></p>
+                <p class="keys">Enter で実行　↑ ↓ で履歴　Esc で中止</p>
             </div>
         </section>
     </main>
@@ -131,10 +162,10 @@
 
     <footer>Created by Dit-Lab,(Daiki ITO)</footer>
 
-    <script src="data.js?v=20261230c"></script>
-    <script src="simulator.js?v=20261230c"></script>
-    <script src="visualizer.js?v=20261230c"></script>
-    <script src="observations.js?v=20261230c"></script>
-    <script src="app.js?v=20261230c"></script>
+    <script src="data.js?v=20261230d"></script>
+    <script src="simulator.js?v=20261230d"></script>
+    <script src="visualizer.js?v=20261230d"></script>
+    <script src="observations.js?v=20261230d"></script>
+    <script src="app.js?v=20261230d"></script>
 </body>
 </html>

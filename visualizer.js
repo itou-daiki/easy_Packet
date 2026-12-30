@@ -84,6 +84,7 @@ class NetworkVisualizer {
         this.clearPackets();
         const generation = this.generation;
         this.replaying = true;
+        this.replayBtn.classList.add('playing');
         this.replayBtn.textContent = '再生を止める';
         try {
             await this.executeAnimation(this.lastCommand);
@@ -94,6 +95,7 @@ class NetworkVisualizer {
 
     endReplay() {
         this.replaying = false;
+        this.replayBtn.classList.remove('playing');
         this.replayBtn.textContent = '図を再生';
         this.onStep?.();
     }
@@ -101,7 +103,7 @@ class NetworkVisualizer {
     resetDisplay() {
         this.clearPackets();
         this.dns = null;
-        this.destination = null;
+        this.flow = null;
         this.setupRoute(null);
         this.lastCommand = null;
         this.replayBtn.style.display = 'none';
@@ -136,178 +138,168 @@ class NetworkVisualizer {
         this.clearPackets();
     }
 
-    // 動的にノードを生成（tracerouteの経路に基づく）- ジグザグ配置で見やすく
-    generateNodes(routeData) {
-        const nodes = [];
-        const centerY = this.height / 2;
-        // キャンバス高さに応じて上下ラベルがはみ出さない振れ幅を算出
-        const verticalOffset = Math.min(52, Math.max(22, (this.height - 120) / 2));
+    // 同じ図形を各フレームで使い回す。機器は64単位の正方形を基準に描く。
+    static paths = new Map();
 
-        // 描画範囲を考慮した配置計算
-        const leftMargin = Math.min(52, Math.max(36, this.width * 0.08));
-        const rightMargin = leftMargin;
-        const totalNodes = routeData.length + 1; // PC + 経由地
-
-        // canvas幅内に必ず収まるように間隔を計算
-        const availableWidth = Math.max(100, this.width - leftMargin - rightMargin);
-        const spacing = totalNodes > 1 ? availableWidth / (totalNodes - 1) : availableWidth;
-
-        // 開始ノード（PC）
-        nodes.push({
-            x: leftMargin,
-            y: centerY,
-            label: 'PC',
-            fullLabel: 'あなたのPC',
-            color: '#0071BC',
-            name: 'pc',
-            hopNumber: 0
-        });
-
-        // 経由地のノードをジグザグ配置
-        routeData.forEach((hop, index) => {
-            const hopNumber = index + 1;
-            const isEven = hopNumber % 2 === 0;
-
-            let color = '#0f766e';
-            let shortLabel = 'ルーター';
-            if (hop.ip === null) {
-                color = '#586576';
-                shortLabel = '応答なし';
-            } else if (index === routeData.length - 1) {
-                color = '#15803d';
-                shortLabel = '目的地';
-            } else if (hop.name.includes('isp') || hop.name.includes('gateway')) {
-                color = '#b45309';
-                shortLabel = 'ISP';
-            } else if (hop.name.includes('ix')) {
-                shortLabel = 'IX';
-            }
-
-            nodes.push({
-                x: leftMargin + spacing * hopNumber,
-                y: isEven ? centerY + verticalOffset : centerY - verticalOffset,
-                label: shortLabel,
-                fullLabel: hop.ip ?? '＊ ＊ ＊',
-                color: color,
-                name: hop.name,
-                ip: hop.ip,
-                hopNumber: hopNumber,
-                time: hop.time
-            });
-        });
-
-        return nodes;
+    glyph(d, fill, stroke, width = 2.6) {
+        const paths = NetworkVisualizer.paths;
+        if (!paths.has(d)) paths.set(d, new Path2D(d));
+        if (fill) {
+            this.ctx.fillStyle = fill;
+            this.ctx.fill(paths.get(d));
+        }
+        if (stroke) {
+            this.ctx.lineWidth = width;
+            this.ctx.strokeStyle = stroke;
+            this.ctx.stroke(paths.get(d));
+        }
     }
 
-    // 静的なネットワーク図を描画
+    drawDevice(kind, dark) {
+        const ink = '#153b60', blue = '#075bb8', paper = '#fff', light = '#c3e3ff';
+        const shape = (...args) => this.glyph(...args);
+        if (kind === 'pc') {
+            shape('M8 48V13Q8 9 12 9H52Q56 9 56 13V48Z', paper, ink);
+            shape('M13 14H51V43H13Z',blue);
+            shape('M21 23L27 29 21 35M32 35H42',null,paper,3);
+            shape('M8 48H56L62 54Q62 57 57 57H7Q2 57 2 54Z',light,ink);
+            shape('M26 51H38',null,ink,2);
+        } else if (kind === 'router') {
+            shape('M12 36V10M52 36V10',null,dark ? light : ink,4);
+            shape('M5 40L12 29H52L59 40',light,ink);
+            shape('M5 40H59V51Q59 55 55 55H9Q5 55 5 51Z',paper,ink);
+            shape('M12 47H13M20 47H21M28 47H29',null,'#00876e',4);
+            shape('M41 47H51',null,blue,4);
+            shape('M20 14Q32 3 44 14M25 20Q32 14 39 20M32 25V25.5',null,dark ? '#84c5ff' : blue,3.4);
+        } else if (kind === 'hub') {
+            shape('M5 19V45C5 62 59 62 59 45V19Z', light, ink);
+            shape('M5 33C5 49 59 49 59 33',null,ink);
+            shape('M5 19C5 1 59 1 59 19S5 37 5 19Z',blue,ink);
+            shape('M14 19H26L22 16M50 19H38L42 22M31 17V10L27 13M33 21V28L37 25',null,paper,2.4);
+        } else if (kind === 'unknown') {
+            this.ctx.setLineDash([4, 5]);
+            shape('M32 6A26 26 0 1 0 32 58A26 26 0 1 0 32 6Z','#fff2dd','#ae4309');
+            this.ctx.setLineDash([]);
+            shape('M23 26C23 11 48 15 41 29C38 34 32 32 32 39M32 46V47',null,'#943605',4);
+        } else {
+            const color = kind === 'dns' ? '#5640ac' : '#00766a';
+            shape('M9 14L16 6H48L55 14V56H9Z',kind === 'dns' ? '#ddd7ff' : '#9fe3cf',ink);
+            shape('M9 14H55V28H9ZM9 42H55V56H9Z',paper,ink);
+            shape('M9 28H55V42H9Z',color,ink);
+            shape('M16 21H27M16 49H27M41 21H42M47 21H48M41 49H42M47 49H48',null,color,3.5);
+            shape('M16 35H27M41 35H42M47 35H48',null,paper,3.5);
+        }
+    }
+
+    layout() {
+        const pc = { kind: 'pc', label: 'PC', ip: '192.168.1.100' };
+        let devices;
+        if (this.currentRoute) {
+            devices = this.currentRoute.map(({ ip, name }, i, hops) => {
+                if (ip === null) return { kind: 'unknown', label: '応答なし' };
+                if (i === hops.length - 1) {
+                    // 中継機器のIPを直接指定した場合も機器の姿は変えない。
+                    const kind = /^dns\./.test(name) ? 'dns' : /isp|gateway|ix-/.test(name) ? 'hub'
+                        : /router/.test(name) ? 'router' : 'server';
+                    return { kind, label: '目的地', ip };
+                }
+                if (/isp|gateway/.test(name)) return { kind: 'hub', label: 'ISP', ip };
+                if (/ix/.test(name)) return { kind: 'hub', label: 'IX', ip };
+                return { kind: 'router', label: 'ルーター', ip };
+            });
+        } else if (this.flow?.local) {
+            devices = [];
+        } else {
+            devices = [{ kind: 'router', label: 'ルーター' }, { kind: 'hub', label: 'ISP' },
+                this.flow?.dns ? { kind: 'dns', label: 'DNS', ip: this.dns } : { kind: 'server', label: '目的地' }];
+        }
+        const margin = Math.min(this.width < 500 ? 37 : 66, this.width / 6);
+        const gap = (this.width - margin * 2) / (devices.length || 1);
+        this.stagger = gap < 106;
+        this.size = Math.min(76, gap * .6, this.height * .43);
+        this.lane = Math.min(12, Math.max(5, this.size / 6));
+        return [pc, ...devices].map((d, i) => ({
+            ...d, hopNumber: i, x: devices.length ? margin + gap * i : this.width / 2,
+            y: this.height / 2 - (this.stagger ? 0 : 21)
+        }));
+    }
+
     drawStaticNetwork() {
         this.ctx.clearRect(0, 0, this.width, this.height);
-
-        if (this.currentRoute && this.currentRoute.length > 0) {
-            // tracerouteの経路を表示
-            const nodes = this.generateNodes(this.currentRoute);
-            
-            // 接続線を描画
-            for (let i = 0; i < nodes.length - 1; i++) {
-                this.drawConnection(nodes[i], nodes[i + 1]);
-            }
-
-            // ノードを描画
-            nodes.forEach(node => this.drawNode(node));
-            
-            // 飛行中の往路・復路も同じノードを参照する。回転後の座標を反映する。
-            this.dynamicNodes = nodes.map((node, i) => Object.assign(this.dynamicNodes?.[i] || {}, node));
-        } else {
-            // デフォルトの構成図（canvas幅・高さに収まるよう相対座標で配置）
-            const isNarrow = this.width < 480;
-            const padX = isNarrow ? 34 : Math.min(55, Math.max(40, this.width * 0.09));
-            const usableW = Math.max(120, this.width - padX * 2);
-            const colX = (index) => padX + (usableW * index) / 3;
-            const centerY = this.height / 2;
-            const branchY = Math.min(55, Math.max(28, (this.height - 96) / 2));
-
-            const layout = {
-                pc: { x: colX(0), y: centerY, label: isNarrow ? 'PC' : 'あなたのPC', color: '#0071BC' },
-                router1: { x: colX(1), y: centerY, label: 'ルーター', color: '#0f766e' },
-                isp: { x: colX(2), y: centerY, label: 'ISP', color: '#b45309' },
-                dns: { x: colX(3), y: centerY + branchY, label: 'DNS', fullLabel: this.dns, color: '#4338ca' },
-                server: { x: colX(3), y: centerY - branchY, label: '目的地', fullLabel: this.destination, color: '#15803d' }
-            };
-
-            this.nodes ??= {};
-            for (const [key, node] of Object.entries(layout)) {
-                this.nodes[key] = Object.assign(this.nodes[key] || {}, node);
-            }
-
-            // 接続線を描画
-            this.drawConnection(this.nodes.pc, this.nodes.router1);
-            this.drawConnection(this.nodes.router1, this.nodes.isp);
-            this.drawConnection(this.nodes.isp, this.nodes.server);
-            this.drawConnection(this.nodes.isp, this.nodes.dns);
-
-            // ノードを描画
-            for (const key in this.nodes) {
-                this.drawNode(this.nodes[key]);
+        // 回転の途中でも、飛行中のパケットが参照する座標を更新する。
+        const nodes = this.layout().map((node, i) => {
+            const ref = this.dynamicNodes?.[i] || {};
+            return Object.assign(ref, {ip: undefined}, node);
+        });
+        this.dynamicNodes = nodes;
+        if (!this.currentRoute) {
+            const [pc, router1, isp, dns] = nodes;
+            this.nodes = { pc, router1, isp, dns };
+        }
+        if (typeof Path2D === 'undefined') return;
+        const label = nodes.map(n => [n.label, n.ip].filter(Boolean).join(' ')).join(' → ');
+        if (this.canvas.getAttribute('aria-label') !== label) this.canvas.setAttribute('aria-label', label);
+        this.ctx.lineJoin = this.ctx.lineCap = 'round';
+        const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+        const send = dark ? '#84c5ff' : '#075bb8';
+        const reply = dark ? '#70e5c5' : '#00766a';
+        for (let i = 1; i < nodes.length; i++) {
+            const left = nodes[i-1].x + this.size / 2;
+            const right = nodes[i].x - this.size / 2;
+            const y = nodes[i].y;
+            if (this.flow?.idle || i > this.flow?.to || i <= this.flow?.from) {
+                this.arrow(left, right, y, dark ? '#7090ae' : '#9ab3cf', false, true);
+            } else {
+                this.arrow(left, right, y - this.lane, send);
+                if (this.flow?.reply !== false) this.arrow(right, left, y + this.lane, reply, true);
             }
         }
+        for (const node of nodes) this.drawNode(node, dark);
     }
 
-    drawConnection(node1, node2) {
-        this.ctx.beginPath();
-        this.ctx.strokeStyle = '#64748b';
-        this.ctx.lineWidth = 2;
-        this.ctx.moveTo(node1.x, node1.y);
-        this.ctx.lineTo(node2.x, node2.y);
-        this.ctx.stroke();
+    arrow(start, end, y, color, dashed = false, idle = false) {
+        const c = this.ctx;
+        const head = Math.sign(end - start) * Math.min(8, this.size / 8);
+        c.beginPath();
+        c.lineWidth = this.size > 50 ? 2.6 : 2;
+        c.strokeStyle = color;
+        if (dashed) c.setLineDash([6, 5]);
+        c.moveTo(start, y);
+        c.lineTo(end, y);
+        c.stroke();
+        c.setLineDash([]);
+        if (idle) return;
+        c.beginPath();
+        c.moveTo(end - head, y - head * .65);
+        c.lineTo(end, y);
+        c.lineTo(end - head, y + head * .65);
+        c.stroke();
     }
 
-    drawNode(node) {
-        const isNarrow = this.width < 480;
-        const radius = isNarrow ? 15 : 20;
-
-        // ノードの円
-        this.ctx.beginPath();
-        this.ctx.arc(node.x, node.y, radius, 0, Math.PI * 2);
-        this.ctx.fillStyle = node.color;
-        this.ctx.fill();
-        this.ctx.strokeStyle = '#fff';
-        this.ctx.lineWidth = isNarrow ? 2 : 3;
-        this.ctx.stroke();
-
-        // ホップ番号を円の中に表示（PCを除く）
-        if (node.hopNumber > 0) {
-            this.ctx.fillStyle = '#fff';
-            this.ctx.font = isNarrow ? 'bold 12px sans-serif' : 'bold 15px sans-serif';
-            this.ctx.textAlign = 'center';
-            this.ctx.textBaseline = 'middle';
-            this.ctx.fillText(node.hopNumber, node.x, node.y);
-        }
-
-        // ラベル（円と重ならずキャンバス内に収まる位置に調整）
-        const isLower = node.y > this.height / 2;
-        const hasDetail = Boolean(node.fullLabel && node.fullLabel !== node.label);
-        const labelOffset = isNarrow ? 24 : 30;
-        const labelY = isLower ? node.y + labelOffset + 2 : (hasDetail ? node.y - (labelOffset + 12) : node.y - labelOffset);
-        const dark = window.matchMedia?.('(prefers-color-scheme: dark)').matches;
-        this.ctx.fillStyle = dark ? '#edf5ff' : '#17202c';
-        this.ctx.font = isNarrow ? 'bold 11px sans-serif' : 'bold 14px sans-serif';
-        this.ctx.textAlign = 'center';
-        this.ctx.textBaseline = 'middle';
-        this.ctx.fillText(node.label, node.x, labelY);
-
-        // 詳細情報（ホスト名）を小さく表示
-        if (hasDetail) {
-            const detailY = isLower ? labelY + 14 : node.y - (labelOffset - 3);
-            this.ctx.font = isNarrow ? '10px sans-serif' : '12px sans-serif';
-            this.ctx.fillStyle = dark ? '#bbcee5' : '#334155';
-
-            // 長すぎる場合は省略
-            let displayName = node.fullLabel;
-            if (displayName.length > 18) {
-                displayName = displayName.substring(0, 15) + '...';
-            }
-            const edge = Math.min(this.ctx.measureText(displayName).width / 2 + 2, this.width / 2);
-            this.ctx.fillText(displayName, Math.min(this.width - edge, Math.max(edge, node.x)), detailY);
+    drawNode({ x, y, kind, label, ip, hopNumber }, dark) {
+        const c = this.ctx;
+        c.save();
+        c.translate(x - this.size / 2, y - this.size / 2);
+        c.scale(this.size / 64, this.size / 64);
+        this.drawDevice(kind, dark);
+        c.restore();
+        const above = this.stagger && hopNumber % 2 === 1;
+        const small = this.width < 500;
+        const labelY = above ? y - this.size / 2 - 30 : y + this.size / 2 + 12;
+        const max = (this.stagger ? 2 : 1) * (this.dynamicNodes[1]?.x - this.dynamicNodes[0].x || this.width) - 6;
+        const draw = (name, top) => {
+            const edge = Math.min(c.measureText(name).width, max) / 2 + 3;
+            c.fillText(name, Math.max(edge, Math.min(this.width - edge, x)), top, max);
+        };
+        c.fillStyle = dark ? '#edf5ff' : '#142944';
+        c.textAlign = 'center';
+        c.textBaseline = 'middle';
+        c.font = 'bold ' + (small ? 13 : 16) + 'px sans-serif';
+        draw(this.currentRoute && hopNumber ? hopNumber + ' ' + label : label, labelY);
+        if (ip) {
+            c.font = (small ? 12 : 14) + 'px Arial, sans-serif';
+            c.fillStyle = dark ? '#c5d8ec' : '#39546d';
+            draw(ip, labelY + (small ? 17 : 20));
         }
     }
 
@@ -349,33 +341,25 @@ class NetworkVisualizer {
     }
 
     drawPacket(x, y, color) {
-        // パケットの描画
-        this.ctx.beginPath();
-        this.ctx.arc(x, y, 8, 0, Math.PI * 2);
-        this.ctx.fillStyle = color;
-        this.ctx.fill();
-        this.ctx.strokeStyle = '#fff';
-        this.ctx.lineWidth = 2;
-        this.ctx.stroke();
-
-        // パケットの光る効果
-        const gradient = this.ctx.createRadialGradient(x, y, 0, x, y, 15);
-        gradient.addColorStop(0, color + 'aa');
-        gradient.addColorStop(1, color + '00');
-        this.ctx.fillStyle = gradient;
-        this.ctx.beginPath();
-        this.ctx.arc(x, y, 15, 0, Math.PI * 2);
-        this.ctx.fill();
+        if (typeof Path2D === 'undefined') return;
+        const c = this.ctx;
+        c.save();
+        c.translate(x, y + (color === '#00766a' ? this.lane : -this.lane));
+        if (this.size < 50) c.scale(.76, .76);
+        this.glyph('M-12 -8H12V8H-12Z', color, '#fff', 2);
+        this.glyph('M-11 -7L0 1 11 -7', null, '#fff', 2);
+        c.restore();
     }
 
     // nslookupのアニメーション
     async animateNslookup() {
         const generation = this.generation;
+        this.flow = { ...this.flow, dns: true };
         this.setupRoute(null);
         const route = [this.nodes.pc, this.nodes.router1, this.nodes.isp, this.nodes.dns];
-        await this.animatePacketAlongRoute(route, '#9f7aea', 800);
+        await this.animatePacketAlongRoute(route, '#075bb8', 800);
         if (generation !== this.generation) return;
-        await this.animatePacketAlongRoute([...route].reverse(), '#68d391', 800);
+        await this.animatePacketAlongRoute([...route].reverse(), '#00766a', 800);
     }
 
     async animateTraceroute({ route: routeData, hops }, forwarding = false) {
@@ -391,7 +375,7 @@ class NetworkVisualizer {
     // route は同じパケットを隣の機器へ渡す。traceroute は毎回PCから調べる。
     async forward(index, route) {
         const nodes = this.setupRoute(route);
-        await this.animatePacketAlongRoute(nodes.slice(index, index + 2), '#ffd666', 550);
+        await this.animatePacketAlongRoute(nodes.slice(index, index + 2), '#075bb8', 550);
     }
 
     // ルート設定（動的ノード生成と描画）
@@ -408,14 +392,18 @@ class NetworkVisualizer {
     }
 
     // 指定したノード列に沿ってパケットを移動させ、完了時に resolve する
-    animatePacketAlongRoute(routeNodes, color = '#ffd666', durationMs = 500) {
+    animatePacketAlongRoute(routeNodes, color = '#075bb8', durationMs = 500) {
         if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches || !routeNodes || routeNodes.length < 2) return Promise.resolve();
 
+        const generation = this.generation;
+        const returning = routeNodes[0].x > routeNodes.at(-1).x;
+        this.onLeg?.(returning ? 'reply' : 'send');
         return new Promise(resolve => {
             const packet = {
                 route: routeNodes, color, duration: durationMs, active: true,
                 onComplete() {
                     packet.active = false;
+                    if (generation === this.generation) this.onLeg?.(null);
                     clearTimeout(fallback);
                     resolve();
                 }
@@ -441,12 +429,12 @@ class NetworkVisualizer {
         const durationMs = Math.min(NetworkVisualizer.MAX_ANIM_MS, segments * msPerSegment);
 
         const generation = this.generation;
-        await this.animatePacketAlongRoute(forwardRoute, '#ffd666', durationMs);
+        await this.animatePacketAlongRoute(forwardRoute, '#075bb8', durationMs);
         if (generation !== this.generation) return;
 
         if (!replied) return;
         const returnRoute = [...forwardRoute].reverse();
-        await this.animatePacketAlongRoute(returnRoute, '#68d391', Math.max(200, durationMs * 0.6));
+        await this.animatePacketAlongRoute(returnRoute, '#00766a', Math.max(200, durationMs * 0.6));
     }
 
     // ping の往復アニメーション
@@ -459,11 +447,11 @@ class NetworkVisualizer {
         const halfDuration = Math.min(NetworkVisualizer.MAX_ANIM_MS, segments * NetworkVisualizer.MS_PER_SEGMENT_PING);
         // 往路: PC -> サーバ
         const generation = this.generation;
-        await this.animatePacketAlongRoute(nodes, '#e48118', halfDuration);
+        await this.animatePacketAlongRoute(nodes, '#075bb8', halfDuration);
         if (!replied || generation !== this.generation) return;
         // 復路: サーバ -> PC
         const returnRoute = [...nodes].reverse();
-        await this.animatePacketAlongRoute(returnRoute, '#68d391', halfDuration);
+        await this.animatePacketAlongRoute(returnRoute, '#00766a', halfDuration);
     }
 
     // すべてのパケットをクリア
