@@ -459,39 +459,26 @@ class CommandSimulator {
         yield { type: 'success', text: '  help               - このヘルプを表示する' };
     }
 
-    // コマンド実行
     // URLからドメイン名を抽出
     extractDomain(input) {
-        let domain = input
-            .replace(/^https?:\/\//, '')  // プロトコルを削除
-            .replace(/^www\./, '')         // wwwを削除
-            .replace(/\/.*$/, '')          // パス以降を削除
-            .replace(/:\d+$/, '')          // ポート番号を削除
-            .trim();
-        return domain;
+        // www. も名前の一部。削ると別の宛先になる。
+        return input.replace(/^https?:\/\//, '').split(/[/?#]/, 1)[0].replace(/:\d+$/, '');
     }
 
     // 入力を正規化して修正案を提示
     checkAndSuggestDomain(input, command) {
-        const original = input;
         const domain = this.extractDomain(input);
-        
-        // URL形式が検出された場合
-        if (domain !== original) {
-            return {
-                hasError: true,
-                results: [
-                    { type: 'error', text: `URL形式では実行できません: ${original}` },
-                    { type: 'info', text: '' },
-                    { type: 'info', text: '正しい形式はドメイン名のみです：' },
-                    { type: 'success', text: `   ${command} ${domain}` },
-                    { type: 'info', text: '' },
-                    { type: 'info', text: 'コマンドを修正して再度実行してください。' }
-                ]
-            };
-        }
-        
-        return { hasError: false, results: [] };
+        if (domain === input && !input.startsWith('www.')) return { hasError: false, results: [] };
+
+        // 画面とコンソールの訂正案は同じものを使い、実行は利用者に委ねる。
+        const knownIp = command !== 'nslookup' && /^\d+(?:\.\d+){3}$/.test(domain) && this.routeFor(domain, domain);
+        const known = domain !== input && (this.lookup(domain) || knownIp);
+        const correction = known ? `${command} ${domain}` : undefined;
+        const results = [
+            { type: 'error', text: 'URL形式では実行できません。教材の宛先だけを指定してください。', correction }
+        ];
+        if (correction) results.push({ type: 'info', text: `入力例　${correction}` });
+        return { hasError: true, results };
     }
 
     // メイン実行 (AsyncGenerator: 1行できるたびに即時 yield、かつ await 時に配列としても解決可能)

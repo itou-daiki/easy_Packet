@@ -292,8 +292,8 @@ canvas { display: block; max-width: 100%; }
 #explain p { padding-bottom: .65rem; }
 .follow-ups { gap: .5rem; flex-wrap: wrap; }
 .follow-ups button { font-size: .9375rem; }
-#same-ping, #retry-ping { color: white; border-color: var(--blue); background: var(--blue); }
-:is(#same-ping, #retry-ping):hover { background: var(--dit-deep); }
+#same-ping, #retry-ping, #retry-ping[hidden] + #edit-command { color: white; border-color: var(--blue); background: var(--blue); }
+:is(#same-ping, #retry-ping, #retry-ping[hidden] + #edit-command):hover { background: var(--dit-deep); }
 .console-wrapper { margin-top: 1.25rem; border-top: 1px solid var(--rule); padding-top: .9rem; }
 .console-header h2 { margin-right: auto; font-size: 1.125rem; }
 .console-header h2 span { color: var(--muted); font-size: .875rem; }

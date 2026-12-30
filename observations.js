@@ -10,6 +10,7 @@ class PacketReadings {
         this.reading = document.getElementById('reading');
         this.comparison = document.getElementById('comparison');
         this.retry = document.getElementById('retry-ping');
+        this.edit = document.getElementById('edit-command');
         this.ping = document.getElementById('same-ping');
         this.trace = document.getElementById('same-trace');
         this.route = document.getElementById('same-route');
@@ -65,6 +66,7 @@ class PacketReadings {
         replyKey.textContent = lookup ? 'DNSの回答' : '応答';
         let detail = '経路と図の速さは教材の想定です';
         if (stopped) detail = '中止した試行は比較に含みません';
+        else if (trial?.inputError) detail = '入力エラー・未送信';
         else if (local) detail = error ? '送信先の経路は表示できません' : 'PC上の操作';
         else if (lookup) detail = '問い合わせ先はDNSサーバーです';
         else if (forward) detail = index === null ? '機器ごとの転送先' : (index + 1) + '番へ転送';
@@ -199,9 +201,12 @@ class PacketReadings {
         }
         if (error) {
             this.show(error);
-            if (['ping', 'nslookup', 'traceroute', 'route'].includes(type)) {
+            this.edit.hidden = false;
+            const { correction, inputError } = this.current;
+            if (correction || (!inputError && ['ping', 'nslookup', 'traceroute', 'route'].includes(type))) {
                 this.retry.hidden = false;
-                this.retry.dataset.next = type + ' school.example';
+                this.retry.dataset.next = correction || type + ' school.example';
+                this.retry.textContent = correction ? correction + ' を実行' : 'school.example で試す';
             }
             return;
         }
@@ -299,6 +304,7 @@ class PacketReadings {
         this.reading.textContent = message;
         document.getElementById('comparison-note').textContent = '';
         this.retry.hidden = true;
+        this.edit.hidden = true;
         this.path.hidden = true;
         this.selectedIp = null;
         this.ping.hidden = !target;

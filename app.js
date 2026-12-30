@@ -58,6 +58,27 @@ class EasyPacketApp {
             setTimeout(() => URL.revokeObjectURL(link.href), 3000);
         });
         this.runBtn?.addEventListener('click', () => this.executeCommand());
+        // 過去の失敗を選んで直す場合も、書きかけの入力を履歴や保存文に混ぜない。
+        this.restoreDraft = document.getElementById('restore-draft');
+        this.readings?.edit.addEventListener('click', () => {
+            const trial = this.readings.current;
+            if (this.isExecuting || !trial?.error) return;
+            const input = this.consoleInput;
+            if (input.value && input.value !== trial.command && this.restoreDraft.hidden) {
+                this.draft = input.value;
+                this.restoreDraft.hidden = false;
+            }
+            this.historyIndex = this.commandHistory.length;
+            input.value = trial.command;
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+            input.scrollIntoView({ block: 'center' });
+        });
+        this.restoreDraft?.addEventListener('click', () => {
+            this.restoreInput();
+            this.consoleInput.focus();
+        });
+
         // コマンド入力
         this.consoleInput.addEventListener('keydown', (e) => {
             if (e.isComposing || this.isExecuting) return;
@@ -96,7 +117,7 @@ class EasyPacketApp {
         }
 
         // クイックコマンドボタン
-        document.querySelectorAll('.cmd-btn, .follow-ups button').forEach(button => {
+        document.querySelectorAll('.cmd-btn, .follow-ups button:not(#edit-command)').forEach(button => {
             button.addEventListener('click', () => {
                 if (this.isExecuting) return;
                 const cmd = button.dataset.cmd || button.dataset.next;
@@ -131,6 +152,7 @@ class EasyPacketApp {
 
     setControlsLocked(locked) {
         if (this.restoreLog) this.restoreLog.disabled = locked;
+        if (this.restoreDraft) this.restoreDraft.disabled = locked;
         if (this.readings) this.readings.review.disabled = locked;
         if (this.runBtn) this.runBtn.disabled = locked;
         if (this.consoleInput) {
@@ -179,6 +201,13 @@ class EasyPacketApp {
         this.scrollToBottom();
     }
 
+    restoreInput() {
+        this.consoleInput.value = this.draft ?? '';
+        this.draft = undefined;
+        if (this.restoreDraft) this.restoreDraft.hidden = true;
+        this.historyIndex = this.commandHistory.length;
+    }
+
     async executeCommand(preset, compareId) {
         const commandLine = (preset ?? this.consoleInput.value).trim();
         if (this.isExecuting) return;
@@ -198,7 +227,7 @@ class EasyPacketApp {
         }
         this.setControlsLocked(true);
 
-        if (!preset) this.consoleInput.value = '';
+        if (!preset) this.restoreInput();
         this.commandHistory.push(commandLine);
         if (this.commandHistory.length > 100) this.commandHistory.shift();
         this.historyIndex = this.commandHistory.length;
@@ -226,6 +255,13 @@ class EasyPacketApp {
         }
         let cleared = false;
         const finishedSteps = [];
+        // 入力検査で終わる操作にも開始行を付け、消去したログには追加しない。
+        let started = false;
+        const start = () => {
+            this.printLine({ type: 'command', text: `$ ${trial.command}　#${trial.id} ${trial.time}` });
+            started = true;
+            this.scrollToBottom();
+        };
 
         try {
             // ストリーミング実行: 1行受け取るたびに即時描画・アニメーション同期
@@ -238,10 +274,19 @@ class EasyPacketApp {
                     continue;
                 }
 
-                if (result.type === 'error' && !trial.error) trial.error = result.text;
+                if (!started) {
+                    trial.inputError = result.type === 'error';
+                    start();
+                }
+                if (result.type === 'error' && !trial.error) {
+                    trial.error = result.text;
+                    trial.correction = result.correction;
+                    // テキスト単体でも、応答なしと入力段階の失敗を区別する。
+                    if (trial.inputError) result.text = '未送信　' + result.text;
+                }
                 if (result.type === 'command') {
-                    result.text += `　#${trial.id} ${trial.time}`;
                     if (type === 'nslookup') await this.visualizer.animateNslookup();
+                    continue;
                 }
                 if (result.dns) trial.dns = result.dns;
                 const header = result.tracerouteHeader || result.pingHeader;
@@ -280,6 +325,7 @@ class EasyPacketApp {
 
             if (!this.isAborted && trial.error) this.visualizer.executeAnimation({ type, failed: true });
         } catch (error) {
+            if (!started) start();
             trial.error = '実行を完了できませんでした。もう一度試してください。';
             console.error('コマンド実行中にエラーが発生しました:', error);
             this.printLine({ type: 'error', text: `予期せぬエラーが発生しました: ${error.message || error}` });
@@ -287,6 +333,7 @@ class EasyPacketApp {
             this.isExecuting = false;
             this.setControlsLocked(false);
             if (this.isAborted) {
+                if (!started) start();
                 const count = finishedSteps.length;
                 const received = finishedSteps.filter(step => step.time !== null).length;
                 const message = type === 'ping' && trial.ip

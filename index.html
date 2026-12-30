@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>easyPacket - ネットワーク学習シミュレーター</title>
-    <link rel="stylesheet" href="style.css?v=20261230d">
+    <link rel="stylesheet" href="style.css?v=20261230e">
 </head>
 <body>
     <header class="header">
@@ -106,6 +106,7 @@
                 </section>
                 <div class="follow-ups">
                     <button id="retry-ping" type="button" data-next="ping school.example" hidden>school.example で試す</button>
+                    <button id="edit-command" type="button" hidden>入力を直す</button>
                     <button id="same-ping" type="button" hidden></button>
                     <button id="same-trace" type="button" hidden>経路をたどる</button>
                     <button id="same-route" type="button" hidden>転送先の選び方</button>
@@ -129,7 +130,7 @@
                     <textarea id="console-input" rows="1" maxlength="160" autocapitalize="off" spellcheck="false" placeholder="例　ping school.example"></textarea>
                     <button id="run-btn">実行</button>
                 </div>
-                <p class="keys">Enter で実行　↑ ↓ で履歴　Esc で中止</p>
+                <p class="keys"><button id="restore-draft" type="button" hidden>下書きに戻す</button> Enter で実行　↑ ↓ で履歴　Esc で中止</p>
             </div>
         </section>
     </main>
@@ -162,10 +163,10 @@
 
     <footer>Created by Dit-Lab,(Daiki ITO)</footer>
 
-    <script src="data.js?v=20261230d"></script>
-    <script src="simulator.js?v=20261230d"></script>
-    <script src="visualizer.js?v=20261230d"></script>
-    <script src="observations.js?v=20261230d"></script>
-    <script src="app.js?v=20261230d"></script>
+    <script src="data.js?v=20261230e"></script>
+    <script src="simulator.js?v=20261230e"></script>
+    <script src="visualizer.js?v=20261230e"></script>
+    <script src="observations.js?v=20261230e"></script>
+    <script src="app.js?v=20261230e"></script>
 </body>
 </html>

@@ -356,3 +356,27 @@ test('同じIPなら名前の別表記だけでpingの往復時間は変わら�
     assert.deepEqual(results, ['19.0', '19.0', '19.0']);
   } finally { Math.random = rand; }
 });
+
+test('URL誤入力の訂正は登録済みの同じ宛先だけを使い、再実行までは送信しない', async () => {
+  const sim = createSimulator();
+  for (const [command, input, target] of [
+    ['nslookup', 'https://library.example/books', 'library.example'],
+    ['ping', 'https://park.example?class=2', 'park.example'],
+    ['route', 'library.example:443/books', 'library.example'],
+    ['traceroute', 'http://192.0.2.2/lesson', '192.0.2.2']
+  ]) {
+    const result = await sim.execute(command + ' ' + input);
+    assert.equal(result.ok, false);
+    assert.equal(result[0].correction, command + ' ' + target);
+    assert.equal(result[1].text, '入力例　' + result[0].correction);
+    assert.ok(!result.some(line => line.pingHeader || line.tracerouteHeader || line.dns));
+  }
+  assert.equal(sim.parkRun, 0);
+  for (const input of ['https://www.library.example/books', 'https://missing.example/',
+    'https://library.example@park.example/', 'https://192.0.2.300/', 'https:///books', 'https://library.example/ extra']) {
+    const result = await sim.execute('ping ' + input);
+    assert.equal(result.ok, false);
+    assert.equal(result[0].correction, undefined);
+    assert.ok(!result.some(line => line.text.startsWith('入力例　')));
+  }
+});
